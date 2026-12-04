@@ -1,17 +1,6 @@
-// ログイン後の画面の仮置き。実装の順番（3〜5）で中身を作っていく
+// ログイン後の画面の仮置き。実装の順番で中身を作っていく（トップ画面は features/maps へ移動済み）
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { db } from '../lib/supabase'
-
-/** S-03 トップ（マップ一覧）— 実装ステップ3で作る */
-export const MapListPage = () => (
-  <main className="page">
-    <h1>マップ一覧</h1>
-    <p className="sub">ここに一覧と「新しく作る」が入ります。</p>
-    <nav>
-      <Link to="/trash">ゴミ箱</Link>・<Link to="/settings">設定</Link>
-    </nav>
-  </main>
-)
 
 /** S-04 マップ画面 — 実装ステップ4で作る */
 export const MapEditorPage = () => {

@@ -4,7 +4,8 @@ import { isSupabaseConfigured } from './lib/supabase'
 import { AuthGuard, GuestOnly } from './features/auth/AuthGuard'
 import { LoginPage } from './features/auth/LoginPage'
 import { LandingPage, LegalPage, NotFoundPage, SetupNeededPage } from './pages/StaticPages'
-import { MapEditorPage, MapListPage, SettingsPage, TrashPage } from './pages/AppPages'
+import { MapListPage } from './features/maps/MapListPage'
+import { MapEditorPage, SettingsPage, TrashPage } from './pages/AppPages'
 
 const App = () => {
   if (!isSupabaseConfigured) return <SetupNeededPage />
