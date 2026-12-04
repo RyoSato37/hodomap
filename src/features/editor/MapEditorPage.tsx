@@ -1,31 +1,106 @@
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { Controls, ReactFlow, type NodeTypes } from '@xyflow/react'
+import { Controls, ReactFlow, type NodeChangeset, type NodeTypes } from '@xyflow/react'
+import type { MindFlowNode } from './flowAdapter'
 import '@xyflow/react/dist/style.css'
+import { displayTitle } from '../maps/listModel'
+import { EditorToolbar } from './EditorToolbar'
 import { useEditorStore } from './editorStore'
 import { toFlow } from './flowAdapter'
 import { MindNode } from './MindNode'
-import { displayTitle } from '../maps/listModel'
+import { statusLabel } from './saveQueue'
 import styles from './MapEditor.module.css'
 
 // React Flowに「type: 'mind'のノードはMindNodeで描く」と教える。毎回作り直さないよう外に置く
 const nodeTypes: NodeTypes = { mind: MindNode }
 
-/** S-04 マップ画面。この工程では「開いて表示する」まで（追加・編集・保存は次の工程で足す） */
+/** 指で触った操作か（スマホ・タブレット）。マウスの2回目のクリックで編集を始めると、ダブルクリックと競合するため */
+const isTouch = (e: { nativeEvent: Event }) => {
+  const ev = e.nativeEvent
+  if ('pointerType' in ev) return (ev as PointerEvent).pointerType === 'touch'
+  return window.matchMedia('(pointer: coarse)').matches
+}
+
+/** 入力欄・ボタンなどにフォーカスがあるときは、画面全体のキー操作を動かさない */
+const isTyping = (target: EventTarget | null) =>
+  target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))
+
+/** S-04 マップ画面。表示・選択・文字の編集・追加・削除・保存まで（ドラッグと元に戻すは次の工程） */
 export const MapEditorPage = () => {
   const { mapId } = useParams()
   const status = useEditorStore((s) => s.status)
   const type = useEditorStore((s) => s.type)
   const nodes = useEditorStore((s) => s.nodes)
-  const open = useEditorStore((s) => s.open)
-  const close = useEditorStore((s) => s.close)
+  const selectedId = useEditorStore((s) => s.selectedId)
+  const saveStatus = useEditorStore((s) => s.saveStatus)
+  const { open, close, flush, select, startEdit } = useEditorStore.getState()
 
   useEffect(() => {
     if (mapId) void open(mapId)
     return () => close()
   }, [mapId, open, close])
 
-  const flow = useMemo(() => (type ? toFlow(type, nodes) : { nodes: [], edges: [] }), [type, nodes])
+  // タブを切り替えたり、アプリを閉じたりしたら、保存待ちをすぐ送る（詳細設計書 5章）
+  useEffect(() => {
+    const onHide = () => {
+      if (document.visibilityState === 'hidden') flush()
+    }
+    document.addEventListener('visibilitychange', onHide)
+    window.addEventListener('pagehide', flush)
+    return () => {
+      document.removeEventListener('visibilitychange', onHide)
+      window.removeEventListener('pagehide', flush)
+    }
+  }, [flush])
+
+  // PCのキー操作：Tabで子、Enterで下、Delete/Backspaceで削除、F2で編集、Escで選択をやめる
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const s = useEditorStore.getState()
+      if (s.status !== 'ready' || s.editingId || isTyping(e.target) || e.isComposing) return
+      if (e.metaKey || e.ctrlKey || e.altKey) return
+      const id = s.selectedId
+      if (e.key === 'Escape') return s.select(null)
+      if (!id) return
+      if (e.key === 'Tab') {
+        e.preventDefault()
+        s.addChild(id)
+      } else if (e.key === 'Enter') {
+        e.preventDefault()
+        s.addSiblingBelow(id)
+      } else if (e.key === 'Delete' || e.key === 'Backspace') {
+        e.preventDefault()
+        s.remove(id)
+      } else if (e.key === 'F2') {
+        e.preventDefault()
+        s.startEdit(id)
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [])
+
+  // React Flowが測ったノードの大きさ。ノードを作り直すたびに測り直しになると、
+  // 一瞬ノードが消えてクリックが空振りするので、測った大きさを覚えて渡し続ける
+  const [sizes, setSizes] = useState<Record<string, { width: number; height: number }>>({})
+  const onNodesChange = (changes: NodeChangeset<MindFlowNode>) => {
+    const measured: Record<string, { width: number; height: number }> = {}
+    for (const c of changes.getByType('dimensions')) if (c.dimensions) measured[c.id] = c.dimensions
+    if (Object.keys(measured).length) setSizes((prev) => ({ ...prev, ...measured }))
+  }
+
+  const flow = useMemo(() => {
+    const f = type ? toFlow(type, nodes) : { nodes: [], edges: [] }
+    return {
+      ...f,
+      nodes: f.nodes.map((n) => ({
+        ...n,
+        measured: sizes[n.id],
+        // 選ばれているノードの印は、画面側の状態（selectedId）で決める
+        selected: n.id === selectedId,
+      })),
+    }
+  }, [type, nodes, selectedId, sizes])
   const title = displayTitle(nodes.find((n) => n.isRoot)?.content ?? '')
 
   return (
@@ -35,7 +110,9 @@ export const MapEditorPage = () => {
           ← 一覧
         </Link>
         <span className={styles.title}>{status === 'ready' ? title : ''}</span>
-        {/* 保存の表示と⋯メニューはこのあとの工程でここに置く */}
+        <span className={saveStatus.kind === 'error' ? styles.saveError : styles.saveStatus} role="status">
+          {statusLabel(saveStatus)}
+        </span>
       </header>
 
       {(status === 'idle' || status === 'loading') && <p className={styles.message}>読み込んでいます…</p>}
@@ -64,23 +141,35 @@ export const MapEditorPage = () => {
       )}
 
       {status === 'ready' && (
-        <div className={styles.canvas}>
-          <ReactFlow
-            nodes={flow.nodes}
-            edges={flow.edges}
-            nodeTypes={nodeTypes}
-            nodeOrigin={[0.5, 0.5]} // 計算した位置をノードの真ん中に合わせる
-            fitView
-            fitViewOptions={{ padding: 0.2, maxZoom: 1.2 }}
-            minZoom={0.1}
-            maxZoom={2}
-            zoomOnDoubleClick={false} // ダブルクリックは文字の編集に使う（詳細設計書 5章）
-            nodesDraggable={false} // ドラッグは工程「ドラッグ」で有効にする
-            nodesConnectable={false}
-          >
-            <Controls showInteractive={false} position="bottom-right" />
-          </ReactFlow>
-        </div>
+        <>
+          <div className={styles.canvas}>
+            <ReactFlow
+              nodes={flow.nodes}
+              edges={flow.edges}
+              nodeTypes={nodeTypes}
+              onNodesChange={onNodesChange}
+              nodeOrigin={[0.5, 0.5]} // 計算した位置をノードの真ん中に合わせる
+              fitView
+              fitViewOptions={{ padding: 0.2, maxZoom: 1.2 }}
+              minZoom={0.1}
+              maxZoom={2}
+              zoomOnDoubleClick={false} // ダブルクリックは文字の編集に使う（詳細設計書 5章）
+              nodesDraggable={false} // ドラッグは工程「ドラッグ」で有効にする
+              nodesConnectable={false}
+              deleteKeyCode={null} // 削除はこの画面のキー操作で行う（React Flow自身には消させない）
+              onNodeClick={(e, node) => {
+                // スマホ：選んでいるノードをもう一度タップしたら編集。PCはダブルクリックで編集
+                if (isTouch(e) && node.id === useEditorStore.getState().selectedId) startEdit(node.id)
+                else select(node.id)
+              }}
+              onNodeDoubleClick={(_, node) => startEdit(node.id)}
+              onPaneClick={() => select(null)}
+            >
+              <Controls showInteractive={false} position="bottom-right" />
+            </ReactFlow>
+          </div>
+          <EditorToolbar />
+        </>
       )}
     </div>
   )

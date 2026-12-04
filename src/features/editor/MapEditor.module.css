@@ -110,3 +110,85 @@
   overflow: hidden;
   box-shadow: none;
 }
+
+/* 保存の表示（保存中…／保存済み 21:05／保存できませんでした） */
+.saveStatus,
+.saveError {
+  font-size: var(--font-size-s);
+  white-space: nowrap;
+  color: var(--color-text-sub);
+}
+
+.saveError {
+  color: var(--color-danger);
+  font-weight: 700;
+}
+
+/* ノードの文字の編集欄。ノードの見た目のまま文字を打てるようにする */
+.editor {
+  display: block;
+  width: 150px;
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  outline: none;
+  resize: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  line-height: inherit;
+  text-align: center;
+  overflow: hidden;
+}
+
+/* 画面下のツールバー */
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  padding-bottom: calc(var(--space-2) + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--color-border);
+  background: var(--color-bg);
+}
+
+.keyHint {
+  margin: 0;
+  font-size: var(--font-size-s);
+  color: var(--color-text-sub);
+}
+
+.toolbarButtons {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.toolbarButtons button {
+  padding: var(--space-1) var(--space-3);
+  font-size: var(--font-size-s);
+}
+
+.toolbarButtons button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+@media (max-width: 767px) {
+  .keyHint {
+    display: none;
+  }
+
+  .toolbarButtons {
+    flex: 1;
+    justify-content: space-around;
+  }
+
+  .toolbarButtons button {
+    min-width: 72px;
+    min-height: 44px; /* 指で押しやすい大きさ */
+    font-size: var(--font-size-m);
+  }
+}

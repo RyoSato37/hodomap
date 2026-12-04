@@ -1,0 +1,88 @@
+// ノードの追加・削除・書き換え（画面に依存しない計算だけ。テストしやすいようにここへ集める）
+// どの関数も元の配列は変えずに新しい配列を返し、保存が必要なノード（changed）と消えたid（removedIds）も返す
+import type { EditorNode } from './model'
+import { childrenMap, subtreeIds } from './tree'
+
+export type OpResult = {
+  nodes: EditorNode[]
+  /** 保存（upsert）が必要なノード */
+  changed: EditorNode[]
+  /** 消えたノードのid */
+  removedIds: string[]
+}
+
+/** 文字の上限（DBのチェック制約と同じ：詳細設計書 6章） */
+export const MAX_CONTENT = 1000
+
+const blank = (mapId: string, id: string, parentId: string, sortOrder: number): EditorNode => ({
+  id,
+  mapId,
+  parentId,
+  isRoot: false,
+  content: '',
+  x: null,
+  y: null,
+  sortOrder,
+})
+
+/** parentIdの子の一番最後に、空のノードを足す */
+export const addChild = (nodes: readonly EditorNode[], parentId: string, newId: string): OpResult | null => {
+  const parent = nodes.find((n) => n.id === parentId)
+  if (!parent) return null
+  const siblings = childrenMap(nodes).get(parentId) ?? []
+  const last = siblings.at(-1)
+  const added = blank(parent.mapId, newId, parentId, last ? last.sortOrder + 1 : 0)
+  return { nodes: [...nodes, added], changed: [added], removedIds: [] }
+}
+
+/**
+ * idのすぐ下（同じ親の次）に、空のノードを足す。後ろの兄弟は並び順を1つずつ下げる。
+ * 真ん中・浮いたノード（親がいない）は兄弟を作れないので、子を足す
+ */
+export const addSiblingBelow = (nodes: readonly EditorNode[], id: string, newId: string): OpResult | null => {
+  const target = nodes.find((n) => n.id === id)
+  if (!target) return null
+  if (target.parentId === null) return addChild(nodes, id, newId)
+
+  const siblings = childrenMap(nodes).get(target.parentId) ?? []
+  const index = siblings.findIndex((s) => s.id === id)
+  // 並び順を0,1,2…に振り直し、targetの次に新しいノードを入れる
+  const order = [...siblings.slice(0, index + 1).map((s) => s.id), newId, ...siblings.slice(index + 1).map((s) => s.id)]
+  const added = blank(target.mapId, newId, target.parentId, 0)
+  const changed: EditorNode[] = []
+  const next = [...nodes, added].map((n) => {
+    const pos = order.indexOf(n.id)
+    if (pos === -1) return n // 兄弟でないノードはそのまま
+    if (n.id !== newId && n.sortOrder === pos) return n // 並び順が変わらない兄弟もそのまま
+    const updated = { ...n, sortOrder: pos }
+    changed.push(updated)
+    return updated
+  })
+  return { nodes: next, changed, removedIds: [] }
+}
+
+/** idのノードを枝ごと消す。真ん中は消せない（nullを返す） */
+export const removeBranch = (nodes: readonly EditorNode[], id: string): (OpResult & { nextSelectedId: string | null }) | null => {
+  const target = nodes.find((n) => n.id === id)
+  if (!target || target.isRoot) return null
+  const removed = new Set(subtreeIds(nodes, id))
+  // 消したあとは、上の兄弟 → 親 の順に選び直す（続けて操作しやすいように）
+  const siblings = target.parentId === null ? [] : (childrenMap(nodes).get(target.parentId) ?? [])
+  const above = siblings[siblings.findIndex((s) => s.id === id) - 1]
+  return {
+    nodes: nodes.filter((n) => !removed.has(n.id)),
+    changed: [],
+    removedIds: [...removed],
+    nextSelectedId: above?.id ?? target.parentId,
+  }
+}
+
+/** 文字を書き換える。前後の空白・改行は落とし、上限で切る。変わらなければnull */
+export const setContent = (nodes: readonly EditorNode[], id: string, content: string): OpResult | null => {
+  const target = nodes.find((n) => n.id === id)
+  if (!target) return null
+  const cleaned = [...content.trim()].slice(0, MAX_CONTENT).join('')
+  if (cleaned === target.content) return null
+  const updated = { ...target, content: cleaned }
+  return { nodes: nodes.map((n) => (n.id === id ? updated : n)), changed: [updated], removedIds: [] }
+}
