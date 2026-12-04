@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { computeLayout, TREE_GAP_X } from './layout'
+import { computeLayout, estimateHeight, TREE_GAP_X, TREE_GAP_Y } from './layout'
 import { node, root } from './testNodes'
 
 describe('computeLayout', () => {
@@ -42,5 +42,27 @@ describe('computeLayout', () => {
     const nodes = [root('r'), node('a', 'r'), node('x', 'y'), node('y', 'x')]
     const pos = computeLayout('radial', nodes)
     for (const n of nodes) expect(pos.has(n.id)).toBe(true)
+  })
+
+  it('長い文字のノードの下は、重ならないように間隔を広げる', () => {
+    const long = 'あ'.repeat(40) // 4行くらいに折り返す
+    const pos = computeLayout('logic_tree', [
+      root('r'),
+      node('a', 'r', { sortOrder: 0, content: long }),
+      node('b', 'r', { sortOrder: 1, content: '短い' }),
+    ])
+    const gap = pos.get('b')!.y - pos.get('a')!.y
+    expect(gap).toBeGreaterThanOrEqual((estimateHeight(long) + estimateHeight('短い')) / 2)
+    expect(gap).toBeGreaterThan(TREE_GAP_Y)
+  })
+})
+
+describe('estimateHeight', () => {
+  it('1行なら1行分、長いほど高くなる', () => {
+    expect(estimateHeight('短い')).toBe(estimateHeight(''))
+    expect(estimateHeight('あ'.repeat(25))).toBeGreaterThan(estimateHeight('短い'))
+  })
+  it('改行も行として数える', () => {
+    expect(estimateHeight('a\nb\nc')).toBeGreaterThan(estimateHeight('abc'))
   })
 })

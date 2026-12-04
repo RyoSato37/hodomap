@@ -11,6 +11,20 @@ export const TREE_GAP_X = 240 // 階層の間隔（横）
 export const TREE_GAP_Y = 64 // 兄弟の間隔（縦）
 export const RADIAL_GAP = 200 // 放射型の1段ごとの半径
 
+// ノードの高さの見積もり（画面のノードは幅180pxで折り返すので、文字数から行数を見積もる）
+const CHARS_PER_LINE = 10
+const LINE_HEIGHT = 21
+const ONE_LINE_HEIGHT = 40
+const NODE_MARGIN = 16 // 縦に並んだノードどうしの最低のすき間
+
+/** ノードの高さの見積もり。長い文字が折り返して、下の兄弟と重ならないようにするために使う */
+export const estimateHeight = (content: string): number => {
+  const lines = content
+    .split('\n')
+    .reduce((sum, line) => sum + Math.max(1, Math.ceil([...line].length / CHARS_PER_LINE)), 0)
+  return ONE_LINE_HEIGHT + (lines - 1) * LINE_HEIGHT
+}
+
 type Item = { node: EditorNode; children: Item[] }
 
 const toItem = (n: EditorNode, kids: Map<string | null, EditorNode[]>, seen: Set<string>): Item => {
@@ -26,7 +40,14 @@ const relativeLayout = (top: Item, kind: 'radial' | 'tree'): Map<string, Point> 
   const h = hierarchy(top, (d) => d.children)
   const result = new Map<string, Point>()
   if (kind === 'tree') {
-    const laid = tree<Item>().nodeSize([TREE_GAP_Y, TREE_GAP_X])(h)
+    // 隣り合うノードの間隔を、2つの高さに合わせて広げる（1行どうしならTREE_GAP_Yのまま）
+    const laid = tree<Item>()
+      .nodeSize([TREE_GAP_Y, TREE_GAP_X])
+      .separation((a, b) => {
+        const need = (estimateHeight(a.data.node.content) + estimateHeight(b.data.node.content)) / 2 + NODE_MARGIN
+        const base = a.parent === b.parent ? 1 : 1.25
+        return Math.max(base, need / TREE_GAP_Y)
+      })(h)
     laid.each((p: HierarchyPointNode<Item>) => {
       // d3は縦向きなので、x(兄弟方向)とy(深さ)を入れ替えて左から右にする
       result.set(p.data.node.id, { x: p.y, y: p.x })

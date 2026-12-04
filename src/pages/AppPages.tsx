@@ -1,18 +1,6 @@
-// ログイン後の画面の仮置き。実装の順番で中身を作っていく（トップ画面は features/maps へ移動済み）
-import { Link, useNavigate, useParams } from 'react-router-dom'
+// ログイン後の画面の仮置き。実装の順番で中身を作っていく（トップ画面は features/maps、マップ画面は features/editor へ移動済み）
+import { Link, useNavigate } from 'react-router-dom'
 import { db } from '../lib/supabase'
-
-/** S-04 マップ画面 — 実装ステップ4で作る */
-export const MapEditorPage = () => {
-  const { mapId } = useParams()
-  return (
-    <main className="page">
-      <Link to="/maps">← 一覧</Link>
-      <h1>マップ</h1>
-      <p className="sub">マップID: {mapId}</p>
-    </main>
-  )
-}
 
 /** S-05 ゴミ箱 — 実装ステップ5で作る */
 export const TrashPage = () => (
