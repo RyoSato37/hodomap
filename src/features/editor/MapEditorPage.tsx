@@ -4,6 +4,7 @@ import { Controls, ReactFlow, type NodeChangeset, type NodeTypes } from '@xyflow
 import type { MindFlowNode } from './flowAdapter'
 import '@xyflow/react/dist/style.css'
 import { displayTitle } from '../maps/listModel'
+import { EditorMenu } from './EditorMenu'
 import { EditorToolbar } from './EditorToolbar'
 import { useEditorStore } from './editorStore'
 import { toFlow } from './flowAdapter'
@@ -30,7 +31,7 @@ const isTyping = (target: EventTarget | null) =>
 /** ドラッグ中の様子。動かしているノードの枝（ids）を、まとめてoffsetだけずらして見せる */
 type DragState = { id: string; start: Point; offset: Point; ids: Set<string> }
 
-/** S-04 マップ画面。表示・選択・文字の編集・追加・削除・保存・ドラッグまで（元に戻すは次の工程） */
+/** S-04 マップ画面。表示・選択・文字の編集・追加・削除・保存・ドラッグ・元に戻すまで */
 export const MapEditorPage = () => {
   const { mapId } = useParams()
   const status = useEditorStore((s) => s.status)
@@ -50,22 +51,35 @@ export const MapEditorPage = () => {
   // タブを切り替えたり、アプリを閉じたりしたら、保存待ちをすぐ送る（詳細設計書 5章）
   useEffect(() => {
     const onHide = () => {
-      if (document.visibilityState === 'hidden') flush()
+      if (document.visibilityState === 'hidden') void flush()
     }
+    const onPageHide = () => void flush()
     document.addEventListener('visibilitychange', onHide)
-    window.addEventListener('pagehide', flush)
+    window.addEventListener('pagehide', onPageHide)
     return () => {
       document.removeEventListener('visibilitychange', onHide)
-      window.removeEventListener('pagehide', flush)
+      window.removeEventListener('pagehide', onPageHide)
     }
   }, [flush])
 
-  // PCのキー操作：Tabで子、Enterで下、Delete/Backspaceで削除、F2で編集、Escで選択をやめる
+  // PCのキー操作：Tabで子、Enterで下、Delete/Backspaceで削除、F2で編集、Escで選択をやめる、⌘Zで元に戻す
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const s = useEditorStore.getState()
       if (s.status !== 'ready' || s.editingId || isTyping(e.target) || e.isComposing) return
-      if (e.metaKey || e.ctrlKey || e.altKey) return
+      // 元に戻す：⌘Z（WindowsはCtrl+Z）。やり直す：⌘⇧Z（Ctrl+Shift+Z、Ctrl+Y）
+      if ((e.metaKey || e.ctrlKey) && !e.altKey) {
+        const key = e.key.toLowerCase()
+        if (key === 'z' && !e.shiftKey) {
+          e.preventDefault()
+          s.undo()
+        } else if ((key === 'z' && e.shiftKey) || key === 'y') {
+          e.preventDefault()
+          s.redo()
+        }
+        return
+      }
+      if (e.altKey) return
       const id = s.selectedId
       if (e.key === 'Escape') return s.select(null)
       if (!id) return
@@ -126,6 +140,7 @@ export const MapEditorPage = () => {
         <span className={saveStatus.kind === 'error' ? styles.saveError : styles.saveStatus} role="status">
           {statusLabel(saveStatus)}
         </span>
+        {status === 'ready' && mapId && <EditorMenu mapId={mapId} />}
       </header>
 
       {(status === 'idle' || status === 'loading') && <p className={styles.message}>読み込んでいます…</p>}

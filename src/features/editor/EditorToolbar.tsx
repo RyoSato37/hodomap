@@ -11,13 +11,15 @@ export const EditorToolbar = () => {
   const editing = useEditorStore((s) => s.editingId !== null)
   // 手で動かしたノードがあるとき（浮いたノードは除く）だけ「整列し直す」を押せる
   const hasMoved = useEditorStore((s) => s.nodes.some((n) => (n.parentId !== null || n.isRoot) && n.x !== null))
-  const { addChild, addSiblingBelow, remove, resetLayout } = useEditorStore.getState()
+  const canUndo = useEditorStore((s) => s.canUndo)
+  const canRedo = useEditorStore((s) => s.canRedo)
+  const { addChild, addSiblingBelow, remove, resetLayout, undo, redo } = useEditorStore.getState()
   const disabled = !selected || editing
 
   return (
     <div className={styles.toolbar}>
       <p className={styles.keyHint}>
-        クリックで選ぶ／ダブルクリックで編集／ドラッグで枝ごと移動　Tab：子を追加　Enter：下に追加　Delete：削除
+        クリックで選ぶ／ダブルクリックで編集／ドラッグで枝ごと移動　Tab：子を追加　Enter：下に追加　Delete：削除　⌘Z：元に戻す
       </p>
       <div className={styles.toolbarButtons}>
         <button type="button" className="secondary" disabled={disabled} onClick={() => selected && addChild(selected.id)}>
@@ -40,8 +42,15 @@ export const EditorToolbar = () => {
         >
           🗑
         </button>
-        <button type="button" className="secondary" disabled={!hasMoved || editing} onClick={resetLayout}>
-          整列し直す
+        <button type="button" className="secondary" disabled={!canUndo || editing} aria-label="元に戻す" title="元に戻す" onClick={undo}>
+          ↶
+        </button>
+        <button type="button" className="secondary" disabled={!canRedo || editing} aria-label="やり直す" title="やり直す" onClick={redo}>
+          ↷
+        </button>
+        <button type="button" className="secondary" disabled={!hasMoved || editing} aria-label="整列し直す" onClick={resetLayout}>
+          <span className={styles.longLabel}>整列し直す</span>
+          <span className={styles.shortLabel}>整列</span>
         </button>
       </div>
     </div>

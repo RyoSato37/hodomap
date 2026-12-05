@@ -156,6 +156,8 @@
 }
 
 .keyHint {
+  flex: 1;
+  min-width: 0;
   margin: 0;
   font-size: var(--font-size-s);
   color: var(--color-text-sub);
@@ -163,10 +165,12 @@
 
 .toolbarButtons {
   display: flex;
+  flex-shrink: 0;
   gap: var(--space-2);
 }
 
 .toolbarButtons button {
+  white-space: nowrap;
   padding: var(--space-1) var(--space-3);
   font-size: var(--font-size-s);
 }
@@ -176,6 +180,11 @@
   cursor: default;
 }
 
+/* 「整列し直す」はスマホでは短く「整列」 */
+.shortLabel {
+  display: none;
+}
+
 @media (max-width: 767px) {
   .keyHint {
     display: none;
@@ -183,12 +192,90 @@
 
   .toolbarButtons {
     flex: 1;
-    justify-content: space-around;
+    justify-content: space-between;
+    gap: var(--space-1);
   }
 
   .toolbarButtons button {
-    min-width: 72px;
+    flex: 1;
+    min-width: 0;
     min-height: 44px; /* 指で押しやすい大きさ */
+    padding: 0 var(--space-1);
     font-size: var(--font-size-m);
   }
+
+  .longLabel {
+    display: none;
+  }
+
+  .shortLabel {
+    display: inline;
+  }
+}
+
+/* 右上の⋯メニュー */
+.menuWrap {
+  position: relative;
+}
+
+.menuButton {
+  color: var(--color-text);
+  background: transparent;
+  border: 1px solid transparent;
+  padding: var(--space-1) var(--space-2);
+  min-width: 40px;
+  min-height: 40px;
+  font-size: var(--font-size-l);
+  line-height: 1;
+}
+
+.menuButton:hover {
+  border-color: var(--color-border);
+}
+
+.menuBackdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+}
+
+.menu {
+  position: absolute;
+  top: calc(100% + var(--space-1));
+  right: 0;
+  z-index: 31;
+  min-width: 220px;
+  padding: var(--space-2);
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 15%);
+}
+
+.menuItem {
+  width: 100%;
+  text-align: left;
+  color: var(--color-text);
+  background: transparent;
+  border: none;
+  padding: var(--space-2);
+  min-height: 40px;
+}
+
+.menuItem:hover:not(:disabled) {
+  background: var(--color-surface);
+}
+
+.menuNote {
+  margin: 0;
+  padding: 0 var(--space-2) var(--space-1);
+  font-size: var(--font-size-s);
+  color: var(--color-text-sub);
+}
+
+.menuError {
+  margin: 0;
+  padding: 0 var(--space-2);
+  font-size: var(--font-size-s);
+  color: var(--color-danger);
 }

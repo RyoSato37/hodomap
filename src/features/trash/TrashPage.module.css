@@ -1,0 +1,105 @@
+/* S-05 ゴミ箱画面 */
+
+.title {
+  margin-bottom: var(--space-1);
+}
+
+.message {
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+}
+
+.center {
+  padding: var(--space-5) var(--space-3);
+  text-align: center;
+}
+
+.list {
+  list-style: none;
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-3) var(--space-2);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.info {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  flex: 1 1 240px;
+}
+
+.name {
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.meta {
+  font-size: var(--font-size-s);
+  color: var(--color-text-sub);
+}
+
+.actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.actions button {
+  min-height: 40px;
+  white-space: nowrap;
+}
+
+.actions button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* 取り消せない操作は赤で示す（色だけに頼らず、文言でも「完全に」と書く） */
+.actions .danger {
+  color: var(--color-danger);
+  border-color: var(--color-danger);
+}
+
+.dialogActions .dangerFilled {
+  color: var(--color-bg); /* 明るい画面では白、ダークでは黒の文字にして、赤の上でも読めるように */
+  background: var(--color-danger);
+  border-color: var(--color-danger);
+}
+
+.dialog {
+  width: min(420px, calc(100vw - 2 * var(--space-3)));
+  padding: var(--space-4);
+  color: var(--color-text);
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+
+.dialog::backdrop {
+  background: rgb(0 0 0 / 40%);
+}
+
+.dialogTitle {
+  margin: 0;
+  font-size: var(--font-size-l);
+}
+
+.dialogActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
