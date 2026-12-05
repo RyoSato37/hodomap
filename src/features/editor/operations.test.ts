@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addChild, addSiblingBelow, MAX_CONTENT, removeBranch, setContent } from './operations'
+import { addChild, addSiblingBelow, MAX_CONTENT, moveBranch, removeBranch, resetLayout, setContent } from './operations'
 import { node, root } from './testNodes'
 import { childrenMap } from './tree'
 
@@ -74,5 +74,33 @@ describe('setContent', () => {
   })
   it('上限で切る', () => {
     expect([...setContent(sample(), 'a', 'あ'.repeat(MAX_CONTENT + 5))!.changed[0].content]).toHaveLength(MAX_CONTENT)
+  })
+})
+
+describe('moveBranch', () => {
+  it('動かしたノードに位置を入れ、位置を持つ子孫だけ同じだけずらす', () => {
+    const nodes = [root('r'), node('a', 'r'), node('a1', 'a', { x: 100, y: 100 }), node('a2', 'a'), node('b', 'r', { x: 5, y: 5 })]
+    const r = moveBranch(nodes, 'a', { x: 240, y: 0 }, { x: 300, y: 50 })!
+    const byId = new Map(r.nodes.map((n) => [n.id, n]))
+    expect(byId.get('a')).toMatchObject({ x: 300, y: 50 })
+    expect(byId.get('a1')).toMatchObject({ x: 160, y: 150 }) // 60, 50ずれる
+    expect(byId.get('a2')).toMatchObject({ x: null, y: null }) // 自動配置のまま（一緒に動く）
+    expect(byId.get('b')).toMatchObject({ x: 5, y: 5 }) // 枝の外は変わらない
+    expect(r.changed.map((n) => n.id).sort()).toEqual(['a', 'a1'])
+  })
+  it('ほとんど動いていなければ何もしない（クリックしただけ）', () => {
+    expect(moveBranch(sample(), 'a', { x: 10, y: 10 }, { x: 10.4, y: 9.8 })).toBeNull()
+  })
+})
+
+describe('resetLayout', () => {
+  it('手で動かした位置を消す。浮いたノードは残す', () => {
+    const nodes = [root('r', { x: 30, y: 30 }), node('a', 'r', { x: 1, y: 2 }), node('b', 'r'), node('f', null, { x: 10, y: 20 })]
+    const r = resetLayout(nodes)!
+    expect(r.changed.map((n) => n.id).sort()).toEqual(['a', 'r'])
+    expect(r.nodes.find((n) => n.id === 'f')).toMatchObject({ x: 10, y: 20 })
+  })
+  it('動かしたノードがなければ何もしない', () => {
+    expect(resetLayout([root('r'), node('a', 'r')])).toBeNull()
   })
 })

@@ -7,8 +7,10 @@ import { displayTitle } from '../maps/listModel'
 import { EditorToolbar } from './EditorToolbar'
 import { useEditorStore } from './editorStore'
 import { toFlow } from './flowAdapter'
+import type { Point } from './layout'
 import { MindNode } from './MindNode'
 import { statusLabel } from './saveQueue'
+import { subtreeIds } from './tree'
 import styles from './MapEditor.module.css'
 
 // React Flowに「type: 'mind'のノードはMindNodeで描く」と教える。毎回作り直さないよう外に置く
@@ -25,7 +27,10 @@ const isTouch = (e: { nativeEvent: Event }) => {
 const isTyping = (target: EventTarget | null) =>
   target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))
 
-/** S-04 マップ画面。表示・選択・文字の編集・追加・削除・保存まで（ドラッグと元に戻すは次の工程） */
+/** ドラッグ中の様子。動かしているノードの枝（ids）を、まとめてoffsetだけずらして見せる */
+type DragState = { id: string; start: Point; offset: Point; ids: Set<string> }
+
+/** S-04 マップ画面。表示・選択・文字の編集・追加・削除・保存・ドラッグまで（元に戻すは次の工程） */
 export const MapEditorPage = () => {
   const { mapId } = useParams()
   const status = useEditorStore((s) => s.status)
@@ -33,7 +38,9 @@ export const MapEditorPage = () => {
   const nodes = useEditorStore((s) => s.nodes)
   const selectedId = useEditorStore((s) => s.selectedId)
   const saveStatus = useEditorStore((s) => s.saveStatus)
-  const { open, close, flush, select, startEdit } = useEditorStore.getState()
+  const editingId = useEditorStore((s) => s.editingId)
+  const { open, close, flush, select, startEdit, move } = useEditorStore.getState()
+  const [drag, setDrag] = useState<DragState | null>(null)
 
   useEffect(() => {
     if (mapId) void open(mapId)
@@ -95,12 +102,18 @@ export const MapEditorPage = () => {
       ...f,
       nodes: f.nodes.map((n) => ({
         ...n,
+        // ドラッグ中は、枝ごと同じだけずらして見せる（離したときに保存する）
+        position: drag?.ids.has(n.id)
+          ? { x: n.position.x + drag.offset.x, y: n.position.y + drag.offset.y }
+          : n.position,
         measured: sizes[n.id],
         // 選ばれているノードの印は、画面側の状態（selectedId）で決める
         selected: n.id === selectedId,
+        // 文字を編集しているノードは動かさない（文字を選ぶ操作とぶつかるため）
+        draggable: n.id !== editingId,
       })),
     }
-  }, [type, nodes, selectedId, sizes])
+  }, [type, nodes, selectedId, sizes, drag, editingId])
   const title = displayTitle(nodes.find((n) => n.isRoot)?.content ?? '')
 
   return (
@@ -154,7 +167,27 @@ export const MapEditorPage = () => {
               minZoom={0.1}
               maxZoom={2}
               zoomOnDoubleClick={false} // ダブルクリックは文字の編集に使う（詳細設計書 5章）
-              nodesDraggable={false} // ドラッグは工程「ドラッグ」で有効にする
+              nodeDragThreshold={4} // 4px以上動かしたらドラッグ（それより小さいとクリック扱い）
+              onNodeDragStart={(_, node) => {
+                select(node.id)
+                setDrag({
+                  id: node.id,
+                  start: node.position,
+                  offset: { x: 0, y: 0 },
+                  ids: new Set(subtreeIds(useEditorStore.getState().nodes, node.id)),
+                })
+              }}
+              onNodeDrag={(_, node) =>
+                setDrag((d) =>
+                  d && d.id === node.id
+                    ? { ...d, offset: { x: node.position.x - d.start.x, y: node.position.y - d.start.y } }
+                    : d,
+                )
+              }
+              onNodeDragStop={(_, node) => {
+                if (drag && drag.id === node.id) move(node.id, drag.start, node.position)
+                setDrag(null)
+              }}
               nodesConnectable={false}
               deleteKeyCode={null} // 削除はこの画面のキー操作で行う（React Flow自身には消させない）
               onNodeClick={(e, node) => {

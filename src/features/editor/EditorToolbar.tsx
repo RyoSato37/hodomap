@@ -9,13 +9,15 @@ import styles from './MapEditor.module.css'
 export const EditorToolbar = () => {
   const selected = useEditorStore((s) => s.nodes.find((n) => n.id === s.selectedId) ?? null)
   const editing = useEditorStore((s) => s.editingId !== null)
-  const { addChild, addSiblingBelow, remove } = useEditorStore.getState()
+  // 手で動かしたノードがあるとき（浮いたノードは除く）だけ「整列し直す」を押せる
+  const hasMoved = useEditorStore((s) => s.nodes.some((n) => (n.parentId !== null || n.isRoot) && n.x !== null))
+  const { addChild, addSiblingBelow, remove, resetLayout } = useEditorStore.getState()
   const disabled = !selected || editing
 
   return (
     <div className={styles.toolbar}>
       <p className={styles.keyHint}>
-        クリックで選ぶ／ダブルクリックで編集　Tab：子を追加　Enter：下に追加　Delete：削除
+        クリックで選ぶ／ダブルクリックで編集／ドラッグで枝ごと移動　Tab：子を追加　Enter：下に追加　Delete：削除
       </p>
       <div className={styles.toolbarButtons}>
         <button type="button" className="secondary" disabled={disabled} onClick={() => selected && addChild(selected.id)}>
@@ -37,6 +39,9 @@ export const EditorToolbar = () => {
           onClick={() => selected && remove(selected.id)}
         >
           🗑
+        </button>
+        <button type="button" className="secondary" disabled={!hasMoved || editing} onClick={resetLayout}>
+          整列し直す
         </button>
       </div>
     </div>

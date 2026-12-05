@@ -5,7 +5,8 @@ import { create } from 'zustand'
 import { loadMap } from './editorApi'
 import type { EditorNode, MapType } from './model'
 import { supabaseTransport } from './nodeTransport'
-import { addChild, addSiblingBelow, removeBranch, setContent, type OpResult } from './operations'
+import type { Point } from './layout'
+import { addChild, addSiblingBelow, moveBranch, removeBranch, resetLayout, setContent, type OpResult } from './operations'
 import { SaveQueue, toRow, type SaveStatus } from './saveQueue'
 
 export type EditorStatus = 'idle' | 'loading' | 'ready' | 'notFound' | 'inTrash' | 'error'
@@ -32,6 +33,10 @@ type EditorState = {
   addChild: (parentId: string) => void
   addSiblingBelow: (id: string) => void
   remove: (id: string) => void
+  /** ドラッグで枝ごと動かす。from＝始めた位置、to＝離した位置 */
+  move: (id: string, from: Point, to: Point) => void
+  /** 手で動かした位置を消して、自動配置に戻す */
+  resetLayout: () => void
 }
 
 // 保存の仕組みは画面の表示と関係ないので、zustandの状態の外に持つ
@@ -133,6 +138,16 @@ export const useEditorStore = create<EditorState>((set, get) => {
       if (!r) return
       if (freshId && r.removedIds.includes(freshId)) freshId = null
       apply(r, { selectedId: r.nextSelectedId, editingId: null })
+    },
+
+    move: (id, from, to) => {
+      const r = moveBranch(get().nodes, id, from, to)
+      if (r) apply(r)
+    },
+
+    resetLayout: () => {
+      const r = resetLayout(get().nodes)
+      if (r) apply(r)
     },
   }
 })

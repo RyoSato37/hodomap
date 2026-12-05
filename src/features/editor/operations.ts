@@ -1,6 +1,7 @@
 // ノードの追加・削除・書き換え（画面に依存しない計算だけ。テストしやすいようにここへ集める）
 // どの関数も元の配列は変えずに新しい配列を返し、保存が必要なノード（changed）と消えたid（removedIds）も返す
 import type { EditorNode } from './model'
+import type { Point } from './layout'
 import { childrenMap, subtreeIds } from './tree'
 
 export type OpResult = {
@@ -85,4 +86,52 @@ export const setContent = (nodes: readonly EditorNode[], id: string, content: st
   if (cleaned === target.content) return null
   const updated = { ...target, content: cleaned }
   return { nodes: nodes.map((n) => (n.id === id ? updated : n)), changed: [updated], removedIds: [] }
+}
+
+
+/**
+ * ドラッグで枝ごと動かす（詳細設計書 5章「ドラッグ」）。
+ * 動かしたノードに新しい位置を入れ、下の枝で位置を持っているノードは同じだけずらす。
+ * 位置を持っていない子孫は自動配置が「動かしたノードを起点に」並べるので、そのまま一緒に動く。
+ * from＝ドラッグを始めたときに画面に出ていた位置、to＝離した位置。ほとんど動いていなければnull
+ */
+export const moveBranch = (nodes: readonly EditorNode[], id: string, from: Point, to: Point): OpResult | null => {
+  const target = nodes.find((n) => n.id === id)
+  if (!target) return null
+  const dx = to.x - from.x
+  const dy = to.y - from.y
+  if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return null
+
+  const descendants = new Set(subtreeIds(nodes, id).filter((d) => d !== id))
+  const changed: EditorNode[] = []
+  const next = nodes.map((n) => {
+    if (n.id === id) {
+      const updated = { ...n, x: Math.round(to.x), y: Math.round(to.y) }
+      changed.push(updated)
+      return updated
+    }
+    if (descendants.has(n.id) && n.x !== null && n.y !== null) {
+      const updated = { ...n, x: Math.round(n.x + dx), y: Math.round(n.y + dy) }
+      changed.push(updated)
+      return updated
+    }
+    return n
+  })
+  return { nodes: next, changed, removedIds: [] }
+}
+
+/**
+ * 整列し直す：手で動かした位置を消して、自動配置に戻す。
+ * 浮いたノード（親がいない・真ん中でない）は位置がないと置き場所が決まらないので、位置を残す
+ */
+export const resetLayout = (nodes: readonly EditorNode[]): OpResult | null => {
+  const changed: EditorNode[] = []
+  const next = nodes.map((n) => {
+    const floating = n.parentId === null && !n.isRoot
+    if (floating || (n.x === null && n.y === null)) return n
+    const updated = { ...n, x: null, y: null }
+    changed.push(updated)
+    return updated
+  })
+  return changed.length ? { nodes: next, changed, removedIds: [] } : null
 }
