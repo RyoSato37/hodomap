@@ -135,3 +135,29 @@ export const resetLayout = (nodes: readonly EditorNode[]): OpResult | null => {
   })
   return changed.length ? { nodes: next, changed, removedIds: [] } : null
 }
+
+/**
+ * 兄弟の順番を入れ替える（ドラッグで入れ替え）。idを、自分を除いた兄弟のtoIndex番目に入れる。
+ * 動かした枝は自動配置の位置に吸い付かせる（手で動かした位置を消す）。順番が変わらなければnull
+ */
+export const reorderSibling = (nodes: readonly EditorNode[], id: string, toIndex: number): OpResult | null => {
+  const target = nodes.find((n) => n.id === id)
+  if (!target || target.parentId === null) return null
+  const siblings = childrenMap(nodes).get(target.parentId) ?? []
+  const others = siblings.filter((s) => s.id !== id).map((s) => s.id)
+  const index = Math.min(Math.max(Math.round(toIndex), 0), others.length)
+  const order = [...others.slice(0, index), id, ...others.slice(index)]
+  if (order.every((oid, k) => siblings[k]?.id === oid)) return null
+
+  const branch = new Set(subtreeIds(nodes, id))
+  const changed: EditorNode[] = []
+  const next = nodes.map((n) => {
+    let updated = n
+    const pos = order.indexOf(n.id)
+    if (pos !== -1 && n.sortOrder !== pos) updated = { ...updated, sortOrder: pos }
+    if (branch.has(n.id) && (n.x !== null || n.y !== null)) updated = { ...updated, x: null, y: null }
+    if (updated !== n) changed.push(updated)
+    return updated
+  })
+  return { nodes: next, changed, removedIds: [] }
+}

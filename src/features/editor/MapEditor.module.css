@@ -279,3 +279,21 @@
   font-size: var(--font-size-s);
   color: var(--color-danger);
 }
+
+/* ドラッグで入れ替えるときの「入る場所」の線（マップ上の座標で描くので、左上0,0に置いてはみ出して描く） */
+.dropLine {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1px;
+  height: 1px;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 1000;
+}
+
+.dropLine line {
+  stroke: var(--color-text);
+  stroke-width: 4;
+  stroke-linecap: round;
+}

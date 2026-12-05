@@ -7,7 +7,7 @@ import type { EditorNode, MapType } from './model'
 import { supabaseTransport } from './nodeTransport'
 import { applySnapshot, entryFrom, History, mergeEntries, type HistoryEntry, type Snapshot } from './history'
 import type { Point } from './layout'
-import { addChild, addSiblingBelow, moveBranch, removeBranch, resetLayout, setContent, type OpResult } from './operations'
+import { addChild, addSiblingBelow, moveBranch, removeBranch, reorderSibling, resetLayout, setContent, type OpResult } from './operations'
 import { SaveQueue, toRow, type SaveStatus } from './saveQueue'
 
 export type EditorStatus = 'idle' | 'loading' | 'ready' | 'notFound' | 'inTrash' | 'error'
@@ -38,6 +38,8 @@ type EditorState = {
   remove: (id: string) => void
   /** ドラッグで枝ごと動かす。from＝始めた位置、to＝離した位置 */
   move: (id: string, from: Point, to: Point) => void
+  /** ドラッグで兄弟の順番を入れ替える。index＝自分を除いた兄弟の中で何番目に入るか */
+  reorder: (id: string, index: number) => void
   /** 手で動かした位置を消して、自動配置に戻す */
   resetLayout: () => void
   undo: () => void
@@ -187,6 +189,11 @@ export const useEditorStore = create<EditorState>((set, get) => {
 
     move: (id, from, to) => {
       const r = moveBranch(get().nodes, id, from, to)
+      if (r) apply(r)
+    },
+
+    reorder: (id, index) => {
+      const r = reorderSibling(get().nodes, id, index)
       if (r) apply(r)
     },
 

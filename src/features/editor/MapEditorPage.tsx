@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { Controls, ReactFlow, type NodeChangeset, type NodeTypes } from '@xyflow/react'
+import { Controls, ReactFlow, ViewportPortal, type NodeChangeset, type NodeTypes } from '@xyflow/react'
 import type { MindFlowNode } from './flowAdapter'
 import '@xyflow/react/dist/style.css'
 import { displayTitle } from '../maps/listModel'
@@ -10,6 +10,7 @@ import { useEditorStore } from './editorStore'
 import { toFlow } from './flowAdapter'
 import type { Point } from './layout'
 import { MindNode } from './MindNode'
+import { findSlot, type Slot } from './reorder'
 import { statusLabel } from './saveQueue'
 import { subtreeIds } from './tree'
 import styles from './MapEditor.module.css'
@@ -28,8 +29,11 @@ const isTouch = (e: { nativeEvent: Event }) => {
 const isTyping = (target: EventTarget | null) =>
   target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))
 
-/** ドラッグ中の様子。動かしているノードの枝（ids）を、まとめてoffsetだけずらして見せる */
-type DragState = { id: string; start: Point; offset: Point; ids: Set<string> }
+/**
+ * ドラッグ中の様子。動かしているノードの枝（ids）を、まとめてoffsetだけずらして見せる。
+ * slot＝兄弟のあいだに近づいているときの入る場所（線を出す。離したら入れ替え）
+ */
+type DragState = { id: string; start: Point; offset: Point; ids: Set<string>; slot: Slot | null }
 
 /** S-04 マップ画面。表示・選択・文字の編集・追加・削除・保存・ドラッグ・元に戻すまで */
 export const MapEditorPage = () => {
@@ -40,7 +44,7 @@ export const MapEditorPage = () => {
   const selectedId = useEditorStore((s) => s.selectedId)
   const saveStatus = useEditorStore((s) => s.saveStatus)
   const editingId = useEditorStore((s) => s.editingId)
-  const { open, close, flush, select, startEdit, move } = useEditorStore.getState()
+  const { open, close, flush, select, startEdit, move, reorder } = useEditorStore.getState()
   const [drag, setDrag] = useState<DragState | null>(null)
 
   useEffect(() => {
@@ -110,8 +114,12 @@ export const MapEditorPage = () => {
     if (Object.keys(measured).length) setSizes((prev) => ({ ...prev, ...measured }))
   }
 
+  // 配置の計算はノードが変わったときだけ（ドラッグ中に毎回計算し直さない）
+  const base = useMemo(() => (type ? toFlow(type, nodes) : { nodes: [], edges: [] }), [type, nodes])
+  const positions = useMemo(() => new Map(base.nodes.map((n) => [n.id, n.position])), [base])
+
   const flow = useMemo(() => {
-    const f = type ? toFlow(type, nodes) : { nodes: [], edges: [] }
+    const f = base
     return {
       ...f,
       nodes: f.nodes.map((n) => ({
@@ -127,7 +135,7 @@ export const MapEditorPage = () => {
         draggable: n.id !== editingId,
       })),
     }
-  }, [type, nodes, selectedId, sizes, drag, editingId])
+  }, [base, selectedId, sizes, drag, editingId])
   const title = displayTitle(nodes.find((n) => n.isRoot)?.content ?? '')
 
   return (
@@ -190,17 +198,28 @@ export const MapEditorPage = () => {
                   start: node.position,
                   offset: { x: 0, y: 0 },
                   ids: new Set(subtreeIds(useEditorStore.getState().nodes, node.id)),
+                  slot: null,
                 })
               }}
               onNodeDrag={(_, node) =>
                 setDrag((d) =>
                   d && d.id === node.id
-                    ? { ...d, offset: { x: node.position.x - d.start.x, y: node.position.y - d.start.y } }
+                    ? {
+                        ...d,
+                        offset: { x: node.position.x - d.start.x, y: node.position.y - d.start.y },
+                        slot: type
+                          ? findSlot(type, useEditorStore.getState().nodes, positions, d.id, node.position, node.measured?.width)
+                          : null,
+                      }
                     : d,
                 )
               }
               onNodeDragStop={(_, node) => {
-                if (drag && drag.id === node.id) move(node.id, drag.start, node.position)
+                // 線が出ていれば兄弟の順番を入れ替え、出ていなければ自由に移動
+                if (drag && drag.id === node.id) {
+                  if (drag.slot) reorder(node.id, drag.slot.index)
+                  else move(node.id, drag.start, node.position)
+                }
                 setDrag(null)
               }}
               nodesConnectable={false}
@@ -214,6 +233,18 @@ export const MapEditorPage = () => {
               onPaneClick={() => select(null)}
             >
               <Controls showInteractive={false} position="bottom-right" />
+              {drag?.slot && (
+                <ViewportPortal>
+                  <svg className={styles.dropLine} aria-hidden="true">
+                    <line
+                      x1={drag.slot.line.from.x}
+                      y1={drag.slot.line.from.y}
+                      x2={drag.slot.line.to.x}
+                      y2={drag.slot.line.to.y}
+                    />
+                  </svg>
+                </ViewportPortal>
+              )}
             </ReactFlow>
           </div>
           <EditorToolbar />
