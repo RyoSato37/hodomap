@@ -1,0 +1,32 @@
+# Cloudflare Pagesで公開したときに付ける応答ヘッダー（2026-12-07作成・公開したら効いているか要確認）
+# npm run dev / npm run preview では使われない
+#
+# すべてのページ（/*）
+#   X-Frame-Options・frame-ancestors：他のサイトの中に埋め込ませない（クリックをだます攻撃を防ぐ）
+#   X-Content-Type-Options：ファイルの種類をブラウザに推測させない
+#   Referrer-Policy：他のサイトへ移るとき、見ていたページのアドレスを全部は渡さない
+#   Permissions-Policy：使わない機能（カメラ・マイク・位置情報）は最初から止める
+#   Content-Security-Policy：読み込んでよい場所を決める（外のスクリプトを動かさせない）
+#     style-src の 'unsafe-inline' は、React Flow がノードの位置を style で書くため必要
+#     connect-src は Supabase（DBとログイン）だけ。Supabaseのプロジェクトを変えたらここも変える
+# /assets/*：名前に中身の印（ハッシュ）が入っているので、ずっと保存してよい
+# sw.js などPWAのファイル：新しい版に入れ替わるように、毎回確かめさせる
+
+/*
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://elizhyczfsdhjcurlovj.supabase.co wss://elizhyczfsdhjcurlovj.supabase.co; manifest-src 'self'; worker-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'
+
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/sw.js
+  Cache-Control: no-cache
+
+/registerSW.js
+  Cache-Control: no-cache
+
+/manifest.webmanifest
+  Cache-Control: no-cache
