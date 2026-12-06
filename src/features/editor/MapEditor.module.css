@@ -297,3 +297,32 @@
   stroke-width: 4;
   stroke-linecap: round;
 }
+
+/* タグの付け外し：PCはヘッダーの下に1列、スマホは⋯メニューの中 */
+.tagRow {
+  padding: var(--space-1) var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+  min-height: 36px;
+}
+
+.menuTags {
+  display: none;
+  padding: var(--space-2);
+  margin-bottom: var(--space-1);
+  border-bottom: 1px solid var(--color-border);
+}
+
+@media (max-width: 767px) {
+  .tagRow {
+    display: none;
+  }
+  .menuTags {
+    display: block;
+  }
+}
+
+.menuDivider {
+  margin: var(--space-1) 0;
+  border: none;
+  border-top: 1px solid var(--color-border);
+}

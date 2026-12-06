@@ -3,10 +3,12 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { MAP_TYPE_LABEL, MAP_TYPES, type MapType } from '../editor/model'
 import {
   arrangeList,
+  countByTag,
   createErrorMessage,
   displayTitle,
   formatListDate,
   parseListParams,
+  renameTagInList,
   SORT_KEYS,
   SORT_LABEL,
   withListParams,
@@ -15,6 +17,9 @@ import {
   type ViewMode,
 } from './listModel'
 import { createMap, fetchMapList } from './mapsApi'
+import { TagSideList } from './TagSideList'
+import { fetchTags } from '../tags/tagsApi'
+import { sortTags, type Tag } from '../tags/tagModel'
 import { TypePickerDialog } from './TypePickerDialog'
 import styles from './MapListPage.module.css'
 
@@ -37,7 +42,7 @@ const saveViewMode = (mode: ViewMode) => {
   }
 }
 
-type LoadState = { status: 'loading' } | { status: 'error' } | { status: 'ready'; items: MapListItem[] }
+type LoadState = { status: 'loading' } | { status: 'error' } | { status: 'ready'; items: MapListItem[]; tags: Tag[] }
 
 /** S-03 トップ画面（マップ一覧）。基本設計書 4章 */
 export const MapListPage = () => {
@@ -57,8 +62,8 @@ export const MapListPage = () => {
 
   useEffect(() => {
     let alive = true // 読み込み中に画面を離れたら、結果を捨てる
-    fetchMapList()
-      .then((items) => alive && setState({ status: 'ready', items }))
+    Promise.all([fetchMapList(), fetchTags()])
+      .then(([items, tags]) => alive && setState({ status: 'ready', items, tags }))
       .catch(() => alive && setState({ status: 'error' }))
     return () => {
       alive = false
@@ -75,9 +80,37 @@ export const MapListPage = () => {
     [state, params],
   )
   const hasAnyMap = state.status === 'ready' && state.items.length > 0
+  const counts = useMemo(() => (state.status === 'ready' ? countByTag(state.items) : new Map<string, number>()), [state])
 
-  const changeParams = (next: Partial<{ sort: SortKey; type: MapType | null }>) => {
+  const changeParams = (next: Partial<{ sort: SortKey; type: MapType | null; tag: string | null }>) => {
     setSearchParams(withListParams(searchParams, { ...params, ...next }), { replace: true })
+  }
+
+  const selectTag = (tag: string | null) => {
+    changeParams({ tag })
+    setMenuOpen(false) // スマホ：選んだらメニューを閉じて一覧を見せる
+  }
+
+  // タグの名前を変えた・消したら、読み直さずに画面の中を合わせる
+  const onTagRenamed = (tag: Tag, name: string) => {
+    setState((s) =>
+      s.status === 'ready'
+        ? {
+            ...s,
+            tags: sortTags(s.tags.map((t) => (t.id === tag.id ? { ...t, name } : t))),
+            items: renameTagInList(s.items, tag.name, name),
+          }
+        : s,
+    )
+    if (params.tag === tag.name) changeParams({ tag: name })
+  }
+  const onTagDeleted = (tag: Tag) => {
+    setState((s) =>
+      s.status === 'ready'
+        ? { ...s, tags: s.tags.filter((t) => t.id !== tag.id), items: renameTagInList(s.items, tag.name, null) }
+        : s,
+    )
+    if (params.tag === tag.name) changeParams({ tag: null })
   }
 
   const changeView = (mode: ViewMode) => {
@@ -123,12 +156,14 @@ export const MapListPage = () => {
       <div className={styles.body}>
         {menuOpen && <div className={styles.backdrop} onClick={() => setMenuOpen(false)} />}
         <nav className={`${styles.sidebar} ${menuOpen ? styles.sidebarOpen : ''}`} aria-label="絞り込みとゴミ箱">
-          <ul className={styles.sideList}>
-            <li>
-              <span className={`${styles.sideItem} ${styles.sideItemActive}`}>すべて</span>
-            </li>
-            {/* タグの一覧は実装ステップ6でここに足す */}
-          </ul>
+          <TagSideList
+            tags={state.status === 'ready' ? state.tags : []}
+            counts={counts}
+            active={params.tag}
+            onSelect={selectTag}
+            onRenamed={onTagRenamed}
+            onDeleted={onTagDeleted}
+          />
           <Link to="/trash" className={styles.sideItem}>
             🗑 ゴミ箱
           </Link>
@@ -208,8 +243,19 @@ export const MapListPage = () => {
                 </div>
               </div>
 
+              {params.tag && (
+                <p className={styles.filterNote}>
+                  タグ「{params.tag}」で絞り込み中
+                  <button type="button" className="secondary" onClick={() => selectTag(null)}>
+                    解除
+                  </button>
+                </p>
+              )}
+
               {items.length === 0 ? (
-                <p className="sub">この型のマップはありません</p>
+                <p className="sub">
+                  {params.tag ? `タグ「${params.tag}」の付いたマップはありません` : 'この型のマップはありません'}
+                </p>
               ) : (
                 <ul className={view === 'card' ? styles.cards : styles.list}>
                   {items.map((m) => (

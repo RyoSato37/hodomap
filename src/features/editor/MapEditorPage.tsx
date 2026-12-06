@@ -4,6 +4,8 @@ import { Controls, ReactFlow, ViewportPortal, type NodeChangeset, type NodeTypes
 import type { MindFlowNode } from './flowAdapter'
 import '@xyflow/react/dist/style.css'
 import { displayTitle } from '../maps/listModel'
+import { TagBar } from '../tags/TagBar'
+import { useMapTags } from '../tags/useMapTags'
 import { EditorMenu } from './EditorMenu'
 import { EditorToolbar } from './EditorToolbar'
 import { useEditorStore } from './editorStore'
@@ -46,6 +48,7 @@ export const MapEditorPage = () => {
   const editingId = useEditorStore((s) => s.editingId)
   const { open, close, flush, select, startEdit, move, reorder } = useEditorStore.getState()
   const [drag, setDrag] = useState<DragState | null>(null)
+  const tags = useMapTags(mapId)
 
   useEffect(() => {
     if (mapId) void open(mapId)
@@ -148,8 +151,10 @@ export const MapEditorPage = () => {
         <span className={saveStatus.kind === 'error' ? styles.saveError : styles.saveStatus} role="status">
           {statusLabel(saveStatus)}
         </span>
-        {status === 'ready' && mapId && <EditorMenu mapId={mapId} />}
+        {status === 'ready' && mapId && <EditorMenu mapId={mapId} tags={tags} />}
       </header>
+      {/* タグの付け外し（PC。スマホは⋯メニューの中） */}
+      {status === 'ready' && <TagBar tags={tags} className={styles.tagRow} />}
 
       {(status === 'idle' || status === 'loading') && <p className={styles.message}>読み込んでいます…</p>}
 

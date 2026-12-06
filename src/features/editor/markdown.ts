@@ -52,3 +52,17 @@ export const exportMarkdown = (
   }
   return out.join('\n') + '\n'
 }
+
+/**
+ * 保存するファイルの名前：「真ん中の文字_2026-12-06.md」。
+ * ファイル名に使えない文字（/ \\ : * ? " < > | と改行など）は「_」にし、長すぎる名前は40文字で切る
+ */
+export const markdownFileName = (rootContent: string, now: Date = new Date()): string => {
+  const title = titleOf(rootContent).split(/\r?\n/)[0]
+  // 見えない制御文字（コード0〜31）も「_」にする
+  const visible = [...title].map((c) => (c.charCodeAt(0) < 32 ? '_' : c)).join('')
+  const safe = [...visible.replace(/[\\/:*?"<>|]/g, '_').replace(/\s+/g, ' ').trim()].slice(0, 40).join('')
+  const pad = (n: number) => String(n).padStart(2, '0')
+  const date = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
+  return `${safe || 'map'}_${date}.md`
+}

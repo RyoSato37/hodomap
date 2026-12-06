@@ -1,18 +1,55 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { TagBar } from '../tags/TagBar'
+import type { MapTags } from '../tags/useMapTags'
 import { moveToTrash } from '../trash/trashApi'
 import { useEditorStore } from './editorStore'
+import { exportMarkdown, markdownFileName } from './markdown'
 import styles from './MapEditor.module.css'
 
 /**
  * マップ画面の右上の⋯メニュー（基本設計書 4章）。
- * いまは「ゴミ箱へ入れる」だけ。Markdownで書き出す・タグ（スマホ）などは後の工程でここに足す
+ * タグ（スマホだけ。PCは画面上部）、Markdownで書き出す（コピー・保存）、ゴミ箱へ入れる
  */
-export const EditorMenu = ({ mapId }: { mapId: string }) => {
+export const EditorMenu = ({ mapId, tags }: { mapId: string; tags: MapTags }) => {
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
+
+  /** 今の画面の内容から、Markdownを作る（基本設計書 7章。主な使い道はAIに貼って相談する） */
+  const buildMarkdown = () => {
+    const { type, nodes } = useEditorStore.getState()
+    if (!type) return null
+    return exportMarkdown(type, tags.attached.map((t) => t.name), nodes)
+  }
+
+  const copyMarkdown = async () => {
+    const md = buildMarkdown()
+    if (md === null) return
+    setError(null)
+    try {
+      await navigator.clipboard.writeText(md)
+      setNotice('コピーしました。AIやメモに貼り付けられます')
+    } catch {
+      setError('コピーできませんでした。「.mdファイルで保存」を使ってください')
+    }
+  }
+
+  const saveMarkdown = () => {
+    const md = buildMarkdown()
+    if (md === null) return
+    const root = useEditorStore.getState().nodes.find((n) => n.isRoot)
+    const url = URL.createObjectURL(new Blob([md], { type: 'text/markdown;charset=utf-8' }))
+    const a = document.createElement('a')
+    a.href = url
+    a.download = markdownFileName(root?.content ?? '')
+    a.click()
+    // ダウンロードが始まってから片づける
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+    setNotice(null)
+  }
 
   // Escで閉じる
   useEffect(() => {
@@ -46,7 +83,11 @@ export const EditorMenu = ({ mapId }: { mapId: string }) => {
         aria-label="メニュー"
         aria-expanded={open}
         aria-haspopup="menu"
-        onClick={() => setOpen((v) => !v)}
+        onClick={() => {
+          setNotice(null)
+          setError(null)
+          setOpen((v) => !v)
+        }}
       >
         ⋯
       </button>
@@ -54,6 +95,17 @@ export const EditorMenu = ({ mapId }: { mapId: string }) => {
         <>
           <div className={styles.menuBackdrop} onClick={() => setOpen(false)} />
           <div className={styles.menu} role="menu">
+            <div className={styles.menuTags}>
+              <TagBar tags={tags} />
+            </div>
+            <button type="button" role="menuitem" className={styles.menuItem} onClick={() => void copyMarkdown()}>
+              Markdownをコピー
+            </button>
+            <button type="button" role="menuitem" className={styles.menuItem} onClick={saveMarkdown}>
+              .mdファイルで保存
+            </button>
+            {notice && <p className={styles.menuNote}>{notice}</p>}
+            <hr className={styles.menuDivider} />
             <button type="button" role="menuitem" className={styles.menuItem} disabled={busy} onClick={() => void trash()}>
               {busy ? 'ゴミ箱へ入れています…' : 'ゴミ箱へ入れる'}
             </button>

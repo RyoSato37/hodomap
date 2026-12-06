@@ -56,10 +56,19 @@
   list-style: none;
   margin: 0;
   padding: 0;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
 }
 
 .sideItem {
   display: block;
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  background: transparent;
+  border: none;
+  cursor: pointer;
   padding: var(--space-2) var(--space-2);
   border-radius: var(--radius);
   text-decoration: none;
@@ -357,4 +366,133 @@
   .cards {
     margin-bottom: 80px;
   }
+}
+
+/* タグ一覧（左の列） */
+.sideRow {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.sideTag {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.sideTagName {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sideCount {
+  font-size: var(--font-size-s);
+  color: var(--color-text-sub);
+}
+
+.sideMore {
+  flex-shrink: 0;
+  min-width: 32px;
+  min-height: 32px;
+  padding: 0;
+  color: var(--color-text-sub);
+  background: transparent;
+  border: none;
+  border-radius: var(--radius);
+}
+
+.sideMore:hover {
+  color: var(--color-text);
+  background: var(--color-surface);
+}
+
+.sideInput {
+  width: 100%;
+  padding: var(--space-2);
+  font: inherit;
+  font-size: 16px; /* iPhoneで入力時に拡大されないように */
+  color: var(--color-text);
+  background: var(--color-bg);
+  border: 1px solid var(--color-text);
+  border-radius: var(--radius);
+}
+
+.sideError {
+  width: 100%;
+  margin: var(--space-1) 0 0;
+  font-size: var(--font-size-s);
+  color: var(--color-danger);
+}
+
+.popBackdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+}
+
+.pop {
+  position: absolute;
+  top: 100%;
+  /* 左の列の幅に合わせる（列はスクロールの枠なので、はみ出すと切れる） */
+  left: 0;
+  right: 0;
+  z-index: 31;
+  padding: var(--space-2);
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 15%);
+}
+
+.popItem {
+  display: block;
+  width: 100%;
+  text-align: left;
+  color: var(--color-text);
+  background: transparent;
+  border: none;
+  padding: var(--space-2);
+  min-height: 40px;
+}
+
+.popItem:hover {
+  background: var(--color-surface);
+}
+
+.popDanger {
+  color: var(--color-danger);
+}
+
+.popText {
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-size-s);
+  line-height: 1.6;
+}
+
+.popActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.dangerButton {
+  color: var(--color-bg); /* 明るい画面では白、ダークでは黒の文字（赤の上でも読めるように） */
+  background: var(--color-danger);
+  border-color: var(--color-danger);
+}
+
+.filterNote {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-size-s);
+  color: var(--color-text-sub);
 }

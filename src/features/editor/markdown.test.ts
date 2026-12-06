@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { exportMarkdown } from './markdown'
+import { exportMarkdown, markdownFileName } from './markdown'
 import { node, root } from './testNodes'
 
 describe('exportMarkdown', () => {
@@ -44,5 +44,19 @@ describe('exportMarkdown', () => {
   it('循環したデータでも止まる', () => {
     const md = exportMarkdown('radial', [], [root('r'), node('x', 'y', { content: 'X' }), node('y', 'x', { content: 'Y' })])
     expect(md).toContain('## つながっていないノード')
+  })
+})
+
+describe('markdownFileName', () => {
+  const day = new Date(2026, 11, 6)
+  it('真ん中の文字と日付', () => {
+    expect(markdownFileName('仕事のモヤモヤ', day)).toBe('仕事のモヤモヤ_2026-12-06.md')
+  })
+  it('ファイル名に使えない文字は_にする。2行目は使わない', () => {
+    expect(markdownFileName('A/B:C?\n2行目', day)).toBe('A_B_C__2026-12-06.md')
+  })
+  it('空なら無題のマップ。長い名前は40文字で切る', () => {
+    expect(markdownFileName('', day)).toBe('無題のマップ_2026-12-06.md')
+    expect(markdownFileName('あ'.repeat(100), day)).toBe(`${'あ'.repeat(40)}_2026-12-06.md`)
   })
 })

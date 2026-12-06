@@ -1,0 +1,104 @@
+/* タグ（マップ画面の付け外し） */
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  font-size: var(--font-size-s);
+  color: var(--color-text-sub);
+}
+
+.label {
+  white-space: nowrap;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 4px 2px var(--space-2);
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.chipRemove {
+  border: none;
+  background: transparent;
+  color: var(--color-text-sub);
+  padding: 0 var(--space-1);
+  min-height: 24px;
+  min-width: 24px;
+  line-height: 1;
+}
+
+.chipRemove:hover {
+  color: var(--color-text);
+}
+
+.addButton {
+  min-width: 32px;
+  min-height: 28px;
+  padding: 0 var(--space-2);
+  color: var(--color-text);
+  background: transparent;
+  border: 1px dashed var(--color-border);
+  border-radius: 999px;
+}
+
+.addWrap {
+  position: relative;
+  display: inline-block;
+}
+
+.input {
+  width: 160px;
+  max-width: 100%;
+  padding: var(--space-1) var(--space-2);
+  font: inherit;
+  font-size: 16px; /* 16px未満だとiPhoneで入力時に画面が拡大されるため */
+  color: var(--color-text);
+  background: var(--color-bg);
+  border: 1px solid var(--color-text);
+  border-radius: var(--radius);
+}
+
+.suggest {
+  position: absolute;
+  top: calc(100% + var(--space-1));
+  left: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  min-width: 200px;
+  max-height: 260px;
+  overflow-y: auto;
+  padding: var(--space-1);
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 15%);
+}
+
+.suggestItem {
+  text-align: left;
+  color: var(--color-text);
+  background: transparent;
+  border: none;
+  padding: var(--space-2);
+  min-height: 36px;
+  font-size: var(--font-size-m);
+}
+
+.suggestItem:hover {
+  background: var(--color-surface);
+}
+
+.error {
+  width: 100%;
+  color: var(--color-danger);
+}

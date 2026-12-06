@@ -24,8 +24,8 @@ export type MapListItem = {
   tags: string[]
 }
 
-/** URLから読み取った一覧の条件（詳細設計書 2章：?sort=〇〇&type=〇〇） */
-export type ListParams = { sort: SortKey; type: MapType | null }
+/** URLから読み取った一覧の条件（詳細設計書 2章：?tag=〇〇&type=〇〇&sort=〇〇）。tagはタグの名前 */
+export type ListParams = { sort: SortKey; type: MapType | null; tag: string | null }
 
 const isSortKey = (v: string | null): v is SortKey => (SORT_KEYS as readonly string[]).includes(v ?? '')
 export const isMapType = (v: string | null): v is MapType => (MAP_TYPES as readonly string[]).includes(v ?? '')
@@ -34,16 +34,19 @@ export const isMapType = (v: string | null): v is MapType => (MAP_TYPES as reado
 export const parseListParams = (sp: URLSearchParams): ListParams => {
   const sort = sp.get('sort')
   const type = sp.get('type')
-  return { sort: isSortKey(sort) ? sort : 'updated', type: isMapType(type) ? type : null }
+  const tag = sp.get('tag')?.trim() ?? ''
+  return { sort: isSortKey(sort) ? sort : 'updated', type: isMapType(type) ? type : null, tag: tag === '' ? null : tag }
 }
 
-/** 条件をURLに戻す。初期値はURLに出さない（URLを短く保つ）。それ以外の値（後で足すtagなど）は残す */
+/** 条件をURLに戻す。初期値はURLに出さない（URLを短く保つ）。知らない値は残す */
 export const withListParams = (base: URLSearchParams, next: ListParams): URLSearchParams => {
   const sp = new URLSearchParams(base)
   if (next.sort === 'updated') sp.delete('sort')
   else sp.set('sort', next.sort)
   if (next.type === null) sp.delete('type')
   else sp.set('type', next.type)
+  if (next.tag === null) sp.delete('tag')
+  else sp.set('tag', next.tag)
   return sp
 }
 
@@ -55,9 +58,11 @@ export const displayTitle = (rootContent: string): string => {
   return firstLine === '' ? UNTITLED : firstLine
 }
 
-/** 型で絞り込んで並べ替える。元の配列は変えない */
+/** 型とタグで絞り込んで並べ替える。元の配列は変えない */
 export const arrangeList = (items: readonly MapListItem[], params: ListParams): MapListItem[] => {
-  const filtered = params.type ? items.filter((m) => m.type === params.type) : [...items]
+  const filtered = items.filter(
+    (m) => (!params.type || m.type === params.type) && (!params.tag || m.tags.includes(params.tag)),
+  )
   switch (params.sort) {
     case 'updated':
       return filtered.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
@@ -90,3 +95,23 @@ export const createErrorMessage = (message: string | undefined): string => {
   if (message?.includes('LIMIT_MAPS')) return 'マップは10,000枚までです。いらないマップをゴミ箱へ入れてください'
   return 'マップを作れませんでした。通信を確かめて、もう一度試してください'
 }
+
+/** タグごとの、一覧に出ている（ゴミ箱でない）マップの枚数 */
+export const countByTag = (items: readonly MapListItem[]): Map<string, number> => {
+  const counts = new Map<string, number>()
+  for (const m of items) for (const t of m.tags) counts.set(t, (counts.get(t) ?? 0) + 1)
+  return counts
+}
+
+/** タグの名前を変えた・消したとき、一覧の各マップのタグも合わせる（読み直さずに済むように） */
+export const renameTagInList = (items: readonly MapListItem[], from: string, to: string | null): MapListItem[] =>
+  items.map((m) =>
+    m.tags.includes(from)
+      ? {
+          ...m,
+          tags: (to === null ? m.tags.filter((t) => t !== from) : m.tags.map((t) => (t === from ? to : t))).sort((a, b) =>
+            a.localeCompare(b, 'ja'),
+          ),
+        }
+      : m,
+  )
