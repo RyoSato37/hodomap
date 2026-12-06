@@ -4,6 +4,23 @@ import { VitePWA } from 'vite-plugin-pwa'
 
 // https://vite.dev/config/
 export default defineConfig({
+  build: {
+    rolldownOptions: {
+      output: {
+        // ライブラリを別ファイルに分ける。ほどマップのコードを直して公開し直しても、
+        // ライブラリのファイルは名前が変わらないので、前に読んだものがそのまま使える（読み直しが少ない）。
+        // React Flow（xyflow）はマップ画面を開いたときだけ読む（最初の画面では読まない）
+        codeSplitting: {
+          groups: [
+            { name: 'vendor-react', test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/ },
+            { name: 'vendor-router', test: /node_modules[\\/]react-router/ },
+            { name: 'vendor-supabase', test: /node_modules[\\/]@supabase[\\/]/ },
+            { name: 'vendor-xyflow', test: /node_modules[\\/]@xyflow[\\/]/ },
+          ],
+        },
+      },
+    },
+  },
   plugins: [
     react(),
     // PWA：ホーム画面に置けるようにする（詳細設計書 1章）。
