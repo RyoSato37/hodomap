@@ -1,0 +1,71 @@
+# ほどマップのDBの週1回のバックアップ（詳細設計書 8章）
+#
+# ★このファイルは「ひな形」。hodomap（Public）では動かさない。
+#   非公開リポジトリ hodomap-backup の .github/workflows/weekly-backup.yml に置いて使う。
+#   準備の手順は docs/backup/README.md
+#
+# やること：DBの中身を書き出す → 圧縮 → age で暗号化 → このリポジトリに保存（最新12週分だけ残す）
+# 失敗したら、GitHubから通知メールが届く（Actionsの通知設定がオンのとき）
+name: weekly-backup
+
+on:
+  schedule:
+    - cron: '17 18 * * 0' # 毎週月曜の 3:17（日本時間）。ゴミ箱の自動削除（3:00）が終わったあと
+  workflow_dispatch: # 手で動かすボタン（初回の確認用）
+
+permissions:
+  contents: write # 暗号化したファイルをこのリポジトリに保存するため
+
+concurrency:
+  group: weekly-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: age（暗号化の道具）を入れる
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq age
+
+      - name: DBの中身を書き出す（PostgreSQL 17 の pg_dump）
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -euo pipefail
+          mkdir -p work
+          # 表の作り（スキーマ）は hodomap の supabase/migrations にあるので、ここでは中身（データ）だけ書き出す。
+          # 対象：ほどマップの表（public）と、ログインの表（auth.users・auth.identities）
+          docker run --rm -e DB="$SUPABASE_DB_URL" -v "$PWD/work:/out" postgres:17 \
+            sh -c 'pg_dump "$DB" --data-only --no-owner --no-privileges -t "public.*" -t auth.users -t auth.identities -f /out/data.sql'
+          test -s work/data.sql
+          echo "書き出した大きさ：$(wc -c < work/data.sql) バイト"
+
+      - name: 圧縮して暗号化する
+        env:
+          AGE_RECIPIENT: ${{ vars.AGE_RECIPIENT }} # 「閉じる鍵」（公開してよい方）
+        run: |
+          set -euo pipefail
+          test -n "$AGE_RECIPIENT"
+          mkdir -p backups
+          name="backups/hodomap-$(date -u +%Y-%m-%d).sql.gz.age"
+          gzip -c work/data.sql | age -r "$AGE_RECIPIENT" -o "$name"
+          # 暗号化前のファイルはすぐ消す
+          rm -rf work
+          echo "保存：$name"
+
+      - name: 古いものを消す（最新12週分だけ残す）
+        run: |
+          set -euo pipefail
+          ls -1 backups/*.age | sort | head -n -12 | xargs -r git rm -q --
+
+      - name: 保存する
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add backups
+          git commit -q -m "backup $(date -u +%Y-%m-%d)" || echo '変更なし'
+          git push -q

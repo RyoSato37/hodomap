@@ -36,3 +36,7 @@ supabase/.branches
 backups/
 *.dump
 *.sql.gz
+
+# バックアップの鍵（開ける鍵）。絶対にコミットしない
+*key.txt
+*.age
