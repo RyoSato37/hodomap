@@ -1,7 +1,10 @@
-// S-06 設定画面（基本設計書 4章）：メールアドレス、ログイン方法、ログアウト、アカウント削除
-import { useEffect, useRef, useState } from 'react'
+// S-06 設定画面（基本設計書 4章）：メールアドレス、ログイン方法、パスワードの変更、ログアウト、アカウント削除
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useSession } from '../auth/useSession'
+import { failureCode, updatePassword } from '../auth/authApi'
+import { authErrorMessage, checkNewPassword } from '../auth/authModel'
+import { NEW_PASSWORD_HINT, PasswordInput } from '../auth/PasswordInput'
 import { deleteAccount, signOut } from './settingsApi'
 import { canDeleteAccount, DELETE_WORD, loginMethodLabel } from './settingsModel'
 import styles from './SettingsPage.module.css'
@@ -42,6 +45,10 @@ export const SettingsPage = () => {
         </button>
       </section>
 
+      {user && ((user.app_metadata?.providers as string[] | undefined) ?? []).includes('email') && (
+        <PasswordSection email={user.email ?? ''} />
+      )}
+
       <section className={styles.section} aria-labelledby="danger-title">
         <h2 id="danger-title" className={styles.heading}>
           アカウントの削除
@@ -63,6 +70,107 @@ export const SettingsPage = () => {
         }}
       />
     </main>
+  )
+}
+
+/**
+ * パスワードを決める・変える（2026-12-07）。メールアドレスで登録した人だけに出す。
+ * 前のメールのリンクだけの方式で作ったアカウントはパスワードがないので、ここで初めて決めることもできる
+ */
+const PasswordSection = ({ email }: { email: string }) => {
+  const [open, setOpen] = useState(false)
+  const [password, setPassword] = useState('')
+  const [confirm, setConfirm] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [done, setDone] = useState(false)
+
+  const reset = () => {
+    setPassword('')
+    setConfirm('')
+    setError(null)
+  }
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault()
+    if (busy) return
+    const problem = checkNewPassword(password, email, confirm)
+    if (problem) {
+      setError(problem)
+      return
+    }
+    setBusy(true)
+    setError(null)
+    try {
+      await updatePassword(password)
+      reset()
+      setOpen(false)
+      setDone(true)
+    } catch (err) {
+      setError(authErrorMessage(failureCode(err), 'パスワードを変えられませんでした。時間をおいて試してください'))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <section className={styles.section} aria-labelledby="password-title">
+      <h2 id="password-title" className={styles.heading}>
+        パスワード
+      </h2>
+      {open ? (
+        <form className={styles.passwordForm} onSubmit={submit} noValidate>
+          <PasswordInput
+            label="新しいパスワード"
+            value={password}
+            onChange={setPassword}
+            autoComplete="new-password"
+            disabled={busy}
+            hint={NEW_PASSWORD_HINT}
+          />
+          <PasswordInput label="新しいパスワード（確認用）" value={confirm} onChange={setConfirm} autoComplete="new-password" disabled={busy} />
+          {error && (
+            <p className={styles.error} role="alert">
+              {error}
+            </p>
+          )}
+          <div className={styles.dialogActions}>
+            <button
+              type="button"
+              className="secondary"
+              disabled={busy}
+              onClick={() => {
+                reset()
+                setOpen(false)
+              }}
+            >
+              やめる
+            </button>
+            <button type="submit" disabled={busy}>
+              {busy ? '変えています…' : 'このパスワードにする'}
+            </button>
+          </div>
+        </form>
+      ) : (
+        <>
+          {done && (
+            <p role="status" className="sub">
+              パスワードを変えました。
+            </p>
+          )}
+          <button
+            type="button"
+            className="secondary"
+            onClick={() => {
+              setDone(false)
+              setOpen(true)
+            }}
+          >
+            パスワードを変える
+          </button>
+        </>
+      )}
+    </section>
   )
 }
 

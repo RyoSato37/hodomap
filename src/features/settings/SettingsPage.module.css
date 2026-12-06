@@ -84,3 +84,11 @@
   opacity: 0.4;
   cursor: default;
 }
+
+/* パスワードの変更（2026-12-07） */
+.passwordForm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  max-width: 400px;
+}

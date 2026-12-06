@@ -4,6 +4,7 @@ import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import { isSupabaseConfigured } from './lib/supabase'
 import { AuthGuard, GuestOnly } from './features/auth/AuthGuard'
 import { LoginPage } from './features/auth/LoginPage'
+import { ForgotPasswordPage, ResetPasswordPage } from './features/auth/PasswordResetPages'
 import { LandingPage, LegalPage, NotFoundPage, SetupNeededPage } from './pages/StaticPages'
 import { MapListPage } from './features/maps/MapListPage'
 import { SettingsPage } from './features/settings/SettingsPage'
@@ -20,7 +21,11 @@ const App = () => {
     <BrowserRouter>
       <Routes>
         <Route path="/" element={<GuestOnly><LandingPage /></GuestOnly>} />
-        <Route path="/login" element={<GuestOnly><LoginPage /></GuestOnly>} />
+        <Route path="/login" element={<GuestOnly><LoginPage mode="login" /></GuestOnly>} />
+        <Route path="/signup" element={<GuestOnly><LoginPage mode="signup" /></GuestOnly>} />
+        <Route path="/forgot-password" element={<GuestOnly><ForgotPasswordPage /></GuestOnly>} />
+        {/* 再設定のメールのリンクから、ログインした状態で来る画面。門番は付けない */}
+        <Route path="/reset-password" element={<ResetPasswordPage />} />
         <Route path="/maps" element={<AuthGuard><MapListPage /></AuthGuard>} />
         <Route path="/maps/:mapId" element={<AuthGuard><Suspense fallback={null}><MapEditorPage /></Suspense></AuthGuard>} />
         <Route path="/trash" element={<AuthGuard><TrashPage /></AuthGuard>} />

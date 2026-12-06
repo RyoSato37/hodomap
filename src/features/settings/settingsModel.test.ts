@@ -13,8 +13,8 @@ describe('canDeleteAccount', () => {
 
 describe('loginMethodLabel', () => {
   it('providerを画面の言葉にする', () => {
-    expect(loginMethodLabel(['email'])).toBe('メールのリンク')
-    expect(loginMethodLabel(['google', 'email'])).toBe('Google・メールのリンク')
+    expect(loginMethodLabel(['email'])).toBe('メールアドレスとパスワード')
+    expect(loginMethodLabel(['google', 'email'])).toBe('Google・メールアドレスとパスワード')
   })
   it('分からなければ「不明」', () => {
     expect(loginMethodLabel(undefined)).toBe('不明')

@@ -8,6 +8,6 @@ export const canDeleteAccount = (input: string): boolean => input.trim() === DEL
 
 /** ログイン方法の表示。Supabaseのprovider名を画面の言葉にする */
 export const loginMethodLabel = (providers: readonly string[] | undefined): string => {
-  const labels = (providers ?? []).map((p) => (p === 'google' ? 'Google' : p === 'email' ? 'メールのリンク' : p))
+  const labels = (providers ?? []).map((p) => (p === 'google' ? 'Google' : p === 'email' ? 'メールアドレスとパスワード' : p))
   return labels.length > 0 ? [...new Set(labels)].join('・') : '不明'
 }

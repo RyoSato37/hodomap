@@ -1,0 +1,104 @@
+/* S-02 ログイン・登録・パスワード再設定 */
+
+.box {
+  max-width: 400px;
+  margin: 0 auto;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.field label {
+  font-size: var(--font-size-s);
+}
+
+.field input {
+  width: 100%;
+  font-size: 16px; /* iPhoneで入力時に拡大されないように */
+}
+
+.passwordRow {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.passwordRow input {
+  flex: 1;
+  min-width: 0;
+}
+
+.toggle {
+  flex-shrink: 0;
+  font-size: var(--font-size-s);
+}
+
+.hint {
+  margin: 0;
+  font-size: var(--font-size-s);
+  color: var(--color-text-sub);
+}
+
+.wide {
+  width: 100%;
+}
+
+.divider {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-4) 0 var(--space-3);
+  font-size: var(--font-size-s);
+  color: var(--color-text-sub);
+}
+
+.divider::before,
+.divider::after {
+  content: '';
+  flex: 1;
+  border-top: 1px solid var(--color-border);
+}
+
+.error {
+  margin: 0;
+  color: var(--color-danger);
+}
+
+.notice {
+  padding: var(--space-3);
+  background: var(--color-surface);
+  border-radius: var(--radius);
+}
+
+.notice p {
+  margin: 0 0 var(--space-2);
+}
+
+.notice p:last-child {
+  margin-bottom: 0;
+}
+
+.links {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+  font-size: var(--font-size-s);
+}
+
+.textButton {
+  padding: 0;
+  color: inherit;
+  text-decoration: underline;
+  background: none;
+  border: none;
+  font-size: var(--font-size-s);
+}
