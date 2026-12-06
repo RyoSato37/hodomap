@@ -1,0 +1,86 @@
+/* S-06 設定画面 */
+
+.section {
+  margin-top: var(--space-4);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+}
+
+.heading {
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-size-m);
+}
+
+.info {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--space-1) var(--space-3);
+  margin: 0 0 var(--space-3);
+}
+
+.info dt {
+  color: var(--color-text-sub);
+}
+
+.info dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* 取り消せない操作は赤で示す（色だけに頼らず、文言でも「完全に」と書く） */
+.danger {
+  color: var(--color-danger);
+  background: transparent;
+  border-color: var(--color-danger);
+}
+
+.dialog {
+  width: min(420px, calc(100vw - 2 * var(--space-3)));
+  padding: var(--space-4);
+  color: var(--color-text);
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+
+.dialog::backdrop {
+  background: rgb(0 0 0 / 40%);
+}
+
+.dialogTitle {
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-size-l);
+}
+
+.confirmLabel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: var(--space-3) 0;
+  font-size: var(--font-size-s);
+}
+
+.confirmLabel input {
+  font-size: 16px; /* iPhoneで入力時に拡大されないように */
+}
+
+.error {
+  color: var(--color-danger);
+}
+
+.dialogActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.dangerFilled {
+  color: var(--color-bg);
+  background: var(--color-danger);
+  border-color: var(--color-danger);
+}
+
+.dangerFilled:disabled {
+  opacity: 0.4;
+  cursor: default;
+}

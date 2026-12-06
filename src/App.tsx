@@ -6,7 +6,7 @@ import { AuthGuard, GuestOnly } from './features/auth/AuthGuard'
 import { LoginPage } from './features/auth/LoginPage'
 import { LandingPage, LegalPage, NotFoundPage, SetupNeededPage } from './pages/StaticPages'
 import { MapListPage } from './features/maps/MapListPage'
-import { SettingsPage } from './pages/AppPages'
+import { SettingsPage } from './features/settings/SettingsPage'
 import { TrashPage } from './features/trash/TrashPage'
 
 // マップ画面はReact Flowなどで大きいので、開いたときに初めて読み込む（最初の表示を速くする）
