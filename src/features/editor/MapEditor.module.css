@@ -326,3 +326,10 @@
   border: none;
   border-top: 1px solid var(--color-border);
 }
+
+/* 空のノードの問いかけ（guide.ts）。薄く出して、書き始めたら消える */
+.editor::placeholder {
+  color: var(--color-text-sub);
+  font-weight: 400;
+  opacity: 1;
+}

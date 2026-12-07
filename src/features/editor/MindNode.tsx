@@ -20,10 +20,10 @@ export const MindNode = memo(({ id, data, selected }: NodeProps<MindFlowNode>) =
     <div className={`${styles.node} ${data.isRoot ? styles.root : ''} ${selected ? styles.selected : ''}`}>
       <Handle type="target" position={isTree ? Position.Left : Position.Top} className={handleClass} isConnectable={false} />
       {editing ? (
-        <NodeTextEditor id={id} initial={data.content} isRoot={data.isRoot} />
+        <NodeTextEditor id={id} initial={data.content} hint={data.hint} />
       ) : (
         <span className={empty ? styles.placeholder : undefined}>
-          {empty ? (data.isRoot ? 'テーマを入力' : '（空）') : data.content}
+          {empty ? data.hint : data.content}
         </span>
       )}
       <Handle type="source" position={isTree ? Position.Right : Position.Bottom} className={handleClass} isConnectable={false} />
@@ -33,7 +33,7 @@ export const MindNode = memo(({ id, data, selected }: NodeProps<MindFlowNode>) =
 MindNode.displayName = 'MindNode'
 
 /** 文字の編集欄。Enterで確定（Shift+Enterで改行）、Escでやめる、Tabで確定して子を足す */
-const NodeTextEditor = ({ id, initial, isRoot }: { id: string; initial: string; isRoot: boolean }) => {
+const NodeTextEditor = ({ id, initial, hint }: { id: string; initial: string; hint: string }) => {
   const [text, setText] = useState(initial)
   const ref = useRef<HTMLTextAreaElement>(null)
   const done = useRef(false) // Enterで確定したあと、フォーカスが外れたときにもう一度確定しないように
@@ -89,7 +89,7 @@ const NodeTextEditor = ({ id, initial, isRoot }: { id: string; initial: string; 
       value={text}
       rows={Math.max(1, text.split('\n').length)}
       maxLength={MAX_CONTENT}
-      placeholder={isRoot ? 'テーマを入力' : ''}
+      placeholder={hint}
       aria-label="ノードの文字"
       onChange={(e) => setText(e.target.value)}
       onKeyDown={onKeyDown}
