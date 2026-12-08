@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { MAP_TYPE_LABEL, MAP_TYPES, type MapType } from '../editor/model'
 import {
@@ -8,16 +8,20 @@ import {
   displayTitle,
   formatListDate,
   parseListParams,
+  putBackMap,
   renameTagInList,
   SORT_KEYS,
   SORT_LABEL,
+  takeMap,
   withListParams,
   type MapListItem,
   type SortKey,
   type ViewMode,
 } from './listModel'
 import { createMap, fetchMapList } from './mapsApi'
+import { MapItemMenu } from './MapItemMenu'
 import { TagSideList } from './TagSideList'
+import { moveToTrash, restoreFromTrash } from '../trash/trashApi'
 import { fetchTags } from '../tags/tagsApi'
 import { sortTags, type Tag } from '../tags/tagModel'
 import { TypePickerDialog } from './TypePickerDialog'
@@ -42,6 +46,16 @@ const saveViewMode = (mode: ViewMode) => {
   }
 }
 
+/** ゴミ箱へ入れたあとに出す知らせ。「元に戻す」を押せるのはこの秒数のあいだ */
+const TOAST_MS = 6000
+
+/** ドラッグで運んでいるマップのidを入れる箱の名前（ほかのドラッグ、たとえばファイルと見分ける） */
+const DRAG_TYPE = 'application/x-hodomap-map'
+
+type Toast =
+  | { kind: 'trashed'; item: MapListItem }
+  | { kind: 'error'; message: string }
+
 type LoadState = { status: 'loading' } | { status: 'error' } | { status: 'ready'; items: MapListItem[]; tags: Tag[] }
 
 /** S-03 トップ画面（マップ一覧）。基本設計書 4章 */
@@ -56,6 +70,12 @@ export const MapListPage = () => {
   const [pickerOpen, setPickerOpen] = useState(false)
   const [creating, setCreating] = useState(false)
   const [createError, setCreateError] = useState<string | null>(null)
+
+  const [toast, setToast] = useState<Toast | null>(null)
+  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  // PC：一覧のマップを運んでいる最中か、ゴミ箱の上にいるか
+  const [dragging, setDragging] = useState(false)
+  const [overTrash, setOverTrash] = useState(false)
 
   // 数字を1つ増やすと読み直す（「もう一度読み込む」ボタン用）
   const [reloadKey, setReloadKey] = useState(0)
@@ -113,6 +133,51 @@ export const MapListPage = () => {
     if (params.tag === tag.name) changeParams({ tag: null })
   }
 
+  const showToast = (next: Toast) => {
+    if (toastTimer.current) clearTimeout(toastTimer.current)
+    setToast(next)
+    toastTimer.current = setTimeout(() => setToast(null), TOAST_MS)
+  }
+  useEffect(
+    () => () => {
+      if (toastTimer.current) clearTimeout(toastTimer.current)
+    },
+    [],
+  )
+
+  /** ゴミ箱へ入れる。先に一覧から消して、失敗したら戻す（30日は戻せるので確認は出さない） */
+  const trashMap = async (id: string) => {
+    if (state.status !== 'ready') return
+    const { rest, taken } = takeMap(state.items, id)
+    if (!taken) return
+    setState({ ...state, items: rest })
+    try {
+      await moveToTrash(id)
+      showToast({ kind: 'trashed', item: taken })
+    } catch {
+      setState((s) => (s.status === 'ready' ? { ...s, items: putBackMap(s.items, taken) } : s))
+      showToast({ kind: 'error', message: 'ゴミ箱へ入れられませんでした。通信を確かめてください' })
+    }
+  }
+
+  /** 「元に戻す」。一覧に戻してから、ゴミ箱から出す */
+  const undoTrash = async (item: MapListItem) => {
+    if (toastTimer.current) clearTimeout(toastTimer.current)
+    setToast(null)
+    setState((s) => (s.status === 'ready' ? { ...s, items: putBackMap(s.items, item) } : s))
+    try {
+      await restoreFromTrash(item.id)
+    } catch {
+      setState((s) => (s.status === 'ready' ? { ...s, items: takeMap(s.items, item.id).rest } : s))
+      showToast({ kind: 'error', message: '戻せませんでした。ゴミ箱から戻してください' })
+    }
+  }
+
+  const endDrag = () => {
+    setDragging(false)
+    setOverTrash(false)
+  }
+
   const changeView = (mode: ViewMode) => {
     setView(mode)
     saveViewMode(mode)
@@ -164,8 +229,26 @@ export const MapListPage = () => {
             onRenamed={onTagRenamed}
             onDeleted={onTagDeleted}
           />
-          <Link to="/trash" className={styles.sideItem}>
+          {/* PC：一覧のマップをここへドラッグして離すと、ゴミ箱へ入る */}
+          <Link
+            to="/trash"
+            className={`${styles.sideItem} ${dragging ? styles.trashDropReady : ''} ${overTrash ? styles.trashDropOver : ''}`}
+            onDragOver={(e) => {
+              if (!e.dataTransfer.types.includes(DRAG_TYPE)) return
+              e.preventDefault() // 「ここに落としてよい」の合図
+              e.dataTransfer.dropEffect = 'move'
+              setOverTrash(true)
+            }}
+            onDragLeave={() => setOverTrash(false)}
+            onDrop={(e) => {
+              const id = e.dataTransfer.getData(DRAG_TYPE)
+              e.preventDefault()
+              endDrag()
+              if (id) void trashMap(id)
+            }}
+          >
             🗑 ゴミ箱
+            {dragging && <span className={styles.trashDropHint}>ここで離すとゴミ箱へ</span>}
           </Link>
         </nav>
 
@@ -259,8 +342,18 @@ export const MapListPage = () => {
               ) : (
                 <ul className={view === 'card' ? styles.cards : styles.list}>
                   {items.map((m) => (
-                    <li key={m.id}>
-                      <Link to={`/maps/${m.id}`} className={view === 'card' ? styles.card : styles.row}>
+                    <li key={m.id} className={styles.item}>
+                      <Link
+                        to={`/maps/${m.id}`}
+                        className={view === 'card' ? styles.card : styles.row}
+                        draggable
+                        onDragStart={(e) => {
+                          e.dataTransfer.setData(DRAG_TYPE, m.id)
+                          e.dataTransfer.effectAllowed = 'move'
+                          setDragging(true)
+                        }}
+                        onDragEnd={endDrag}
+                      >
                         <span className={styles.title}>{displayTitle(m.rootContent)}</span>
                         <span className={styles.meta}>
                           <span>{MAP_TYPE_LABEL[m.type]}</span>
@@ -272,6 +365,7 @@ export const MapListPage = () => {
                           <span className={styles.date}>{formatListDate(m.updatedAt)}</span>
                         </span>
                       </Link>
+                      <MapItemMenu title={displayTitle(m.rootContent)} onTrash={() => void trashMap(m.id)} />
                     </li>
                   ))}
                 </ul>
@@ -284,6 +378,21 @@ export const MapListPage = () => {
           )}
         </main>
       </div>
+
+      {toast && (
+        <div className={styles.toast} role="status">
+          {toast.kind === 'trashed' ? (
+            <>
+              <span className={styles.toastText}>「{displayTitle(toast.item.rootContent)}」をゴミ箱へ入れました</span>
+              <button type="button" className={styles.toastAction} onClick={() => void undoTrash(toast.item)}>
+                元に戻す
+              </button>
+            </>
+          ) : (
+            <span className={styles.toastText}>{toast.message}</span>
+          )}
+        </div>
+      )}
 
       <TypePickerDialog
         open={pickerOpen}

@@ -115,3 +115,19 @@ export const renameTagInList = (items: readonly MapListItem[], from: string, to:
         }
       : m,
   )
+
+/**
+ * 一覧から1枚取り出す（ゴミ箱へ入れたとき、読み直さずに画面から消すため）。
+ * 見つからなければ taken は null で、一覧はそのまま
+ */
+export const takeMap = (
+  items: readonly MapListItem[],
+  id: string,
+): { rest: MapListItem[]; taken: MapListItem | null } => {
+  const taken = items.find((m) => m.id === id) ?? null
+  return { rest: taken ? items.filter((m) => m.id !== id) : [...items], taken }
+}
+
+/** 取り出した1枚を一覧に戻す（「元に戻す」）。もう入っていれば二重にしない。並び順は arrangeList が決める */
+export const putBackMap = (items: readonly MapListItem[], item: MapListItem): MapListItem[] =>
+  items.some((m) => m.id === item.id) ? [...items] : [...items, item]

@@ -496,3 +496,115 @@
   font-size: var(--font-size-s);
   color: var(--color-text-sub);
 }
+
+/* マップ1枚ごとの「…」（2026-12-08）。カードは右上、リストは右の真ん中 */
+.item {
+  position: relative;
+}
+
+.row,
+.card {
+  padding-right: calc(var(--space-3) + 32px);
+}
+
+.itemMore {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+  min-width: 32px;
+  min-height: 32px;
+  padding: 0;
+  color: var(--color-text-sub);
+  background: transparent;
+  border: none;
+  border-radius: var(--radius);
+}
+
+.list .itemMore {
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.itemMore:hover {
+  color: var(--color-text);
+  background: var(--color-surface);
+}
+
+.itemPop {
+  position: absolute;
+  top: calc(var(--space-2) + 36px);
+  right: var(--space-2);
+  z-index: 31;
+  min-width: 180px;
+  padding: var(--space-2);
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 15%);
+}
+
+.list .itemPop {
+  top: calc(50% + 20px);
+}
+
+/* PC：マップをドラッグしているあいだ、左のゴミ箱を落とす場所として見せる */
+.trashDropReady {
+  outline: 1px dashed var(--color-text-sub);
+  outline-offset: -1px;
+}
+
+.trashDropOver {
+  background: var(--color-surface);
+  outline: 2px solid var(--color-text);
+  font-weight: 700;
+}
+
+.trashDropHint {
+  display: block;
+  margin-top: var(--space-1);
+  font-size: var(--font-size-s);
+  font-weight: 400;
+  color: var(--color-text-sub);
+}
+
+/* ゴミ箱へ入れたあとの知らせ。数秒で消える */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--space-4) + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  max-width: calc(100vw - 2 * var(--space-3));
+  padding: var(--space-2) var(--space-3);
+  color: var(--color-bg);
+  background: var(--color-text);
+  border-radius: var(--radius);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 25%);
+  font-size: var(--font-size-s);
+}
+
+.toastText {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.toastAction {
+  flex-shrink: 0;
+  color: var(--color-bg);
+  background: transparent;
+  border: 1px solid var(--color-bg);
+  padding: var(--space-1) var(--space-2);
+  font-weight: 700;
+}
+
+@media (max-width: 767px) {
+  /* 右下の＋に重ならないように */
+  .toast {
+    bottom: calc(var(--space-3) + 56px + var(--space-3) + env(safe-area-inset-bottom));
+  }
+}

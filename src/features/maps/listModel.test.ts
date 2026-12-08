@@ -7,6 +7,8 @@ import {
   displayTitle,
   formatListDate,
   parseListParams,
+  putBackMap,
+  takeMap,
   withListParams,
   type MapListItem,
 } from './listModel'
@@ -136,5 +138,30 @@ describe('タグ（一覧）', () => {
   it('名前を変えたら一覧のタグも変わる。消したら外れる', () => {
     expect(renameTagInList(items, '仕事', 'しごと')[1].tags).toEqual(['しごと'])
     expect(renameTagInList(items, '仕事', null)[0].tags).toEqual(['家族'])
+  })
+})
+
+describe('takeMap・putBackMap（ゴミ箱へ入れる・元に戻す）', () => {
+  const items = [item('a'), item('b'), item('c')]
+  it('指定した1枚を取り出し、残りを返す', () => {
+    const { rest, taken } = takeMap(items, 'b')
+    expect(taken?.id).toBe('b')
+    expect(rest.map((m) => m.id)).toEqual(['a', 'c'])
+  })
+  it('見つからなければ何も取り出さない', () => {
+    const { rest, taken } = takeMap(items, 'x')
+    expect(taken).toBeNull()
+    expect(rest.map((m) => m.id)).toEqual(['a', 'b', 'c'])
+  })
+  it('元の一覧は書き換えない', () => {
+    takeMap(items, 'a')
+    expect(items).toHaveLength(3)
+  })
+  it('戻すと一覧に入る', () => {
+    const { rest, taken } = takeMap(items, 'b')
+    expect(putBackMap(rest, taken!).map((m) => m.id).sort()).toEqual(['a', 'b', 'c'])
+  })
+  it('もう入っていれば二重にしない', () => {
+    expect(putBackMap(items, item('a'))).toHaveLength(3)
   })
 })
