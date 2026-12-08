@@ -1,0 +1,17 @@
+# Dependabot：使っている部品（npmのパッケージ）の新しい版や弱点を、GitHubが見つけて知らせてくれる設定（2026-12-08）
+# 弱点の知らせ（Dependabot alerts）は、GitHubのリポジトリの Settings → Code security でオンにする
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '07:00'
+      timezone: Asia/Tokyo
+    # 一度に開く更新の提案（プルリクエスト）は5つまで。小さな更新はまとめて1つにして、通知を増やしすぎない
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+    labels: [dependencies]
