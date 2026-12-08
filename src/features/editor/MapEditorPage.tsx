@@ -3,7 +3,9 @@ import { Link, useParams } from 'react-router-dom'
 import { Controls, ReactFlow, ViewportPortal, type NodeChangeset, type NodeTypes } from '@xyflow/react'
 import type { MindFlowNode } from './flowAdapter'
 import '@xyflow/react/dist/style.css'
+import { useSession } from '../auth/useSession'
 import { displayTitle } from '../maps/listModel'
+import { showGuideOf } from '../settings/settingsModel'
 import { TagBar } from '../tags/TagBar'
 import { useMapTags } from '../tags/useMapTags'
 import { EditorMenu } from './EditorMenu'
@@ -118,7 +120,10 @@ export const MapEditorPage = () => {
   }
 
   // 配置の計算はノードが変わったときだけ（ドラッグ中に毎回計算し直さない）
-  const base = useMemo(() => (type ? toFlow(type, nodes) : { nodes: [], edges: [] }), [type, nodes])
+  // 白紙のガイド（空のノードの問いかけ）を出すか。設定画面で切り替えると、すぐここにも反映される
+  const { session } = useSession()
+  const guide = showGuideOf(session?.user.user_metadata)
+  const base = useMemo(() => (type ? toFlow(type, nodes, { guide }) : { nodes: [], edges: [] }), [type, nodes, guide])
   const positions = useMemo(() => new Map(base.nodes.map((n) => [n.id, n.position])), [base])
 
   const flow = useMemo(() => {

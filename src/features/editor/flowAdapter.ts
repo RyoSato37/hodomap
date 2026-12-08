@@ -10,13 +10,20 @@ export type MindNodeData = {
   isRoot: boolean
   /** 並べ方（線をどこから出すかが変わる） */
   layout: LayoutKind
-  /** 空のときに薄く出す問いかけ（guide.ts） */
+  /** 空のときに薄く出す問いかけ（guide.ts）。ガイドをオフにしたときは、真ん中だけ「テーマを入力」、ほかは空 */
   hint: string
 }
 
 export type MindFlowNode = Node<MindNodeData, 'mind'>
 
-export const toFlow = (type: MapType, rawNodes: readonly EditorNode[]): { nodes: MindFlowNode[]; edges: Edge[] } => {
+/** ガイドをオフにしたときの表示（2026-12-07より前と同じ） */
+const PLAIN_ROOT_HINT = 'テーマを入力'
+
+export const toFlow = (
+  type: MapType,
+  rawNodes: readonly EditorNode[],
+  options: { guide: boolean } = { guide: true },
+): { nodes: MindFlowNode[]; edges: Edge[] } => {
   // 循環などの壊れたデータは、浮いたノードとして扱う（無限ループしないための守り）
   const nodes = sanitize(rawNodes)
   const positions = computeLayout(type, nodes)
@@ -28,7 +35,7 @@ export const toFlow = (type: MapType, rawNodes: readonly EditorNode[]): { nodes:
       id: n.id,
       type: 'mind',
       position: positions.get(n.id) ?? { x: 0, y: 0 },
-      data: { content: n.content, isRoot: n.isRoot, layout, hint: hintFor(type, n, byId) },
+      data: { content: n.content, isRoot: n.isRoot, layout, hint: options.guide ? hintFor(type, n, byId) : n.isRoot ? PLAIN_ROOT_HINT : '' },
     })),
     edges: nodes
       .filter((n) => n.parentId !== null)

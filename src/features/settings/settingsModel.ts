@@ -11,3 +11,11 @@ export const loginMethodLabel = (providers: readonly string[] | undefined): stri
   const labels = (providers ?? []).map((p) => (p === 'google' ? 'Google' : p === 'email' ? 'メールアドレスとパスワード' : p))
   return labels.length > 0 ? [...new Set(labels)].join('・') : '不明'
 }
+
+/**
+ * 白紙のガイド（空のノードの問いかけ）を出すか（2026-12-08）。
+ * Supabaseのログイン情報のメモ欄（user_metadata）に show_guide として持つので、スマホとPCで同じ設定になる。
+ * まだ決めていない人は「出す」
+ */
+export const showGuideOf = (metadata: Readonly<Record<string, unknown>> | null | undefined): boolean =>
+  metadata?.show_guide !== false

@@ -5,8 +5,8 @@ import { useSession } from '../auth/useSession'
 import { failureCode, updatePassword } from '../auth/authApi'
 import { authErrorMessage, checkNewPassword } from '../auth/authModel'
 import { NEW_PASSWORD_HINT, PasswordInput } from '../auth/PasswordInput'
-import { deleteAccount, signOut } from './settingsApi'
-import { canDeleteAccount, DELETE_WORD, loginMethodLabel } from './settingsModel'
+import { deleteAccount, saveShowGuide, signOut } from './settingsApi'
+import { canDeleteAccount, DELETE_WORD, loginMethodLabel, showGuideOf } from './settingsModel'
 import styles from './SettingsPage.module.css'
 
 export const SettingsPage = () => {
@@ -45,6 +45,8 @@ export const SettingsPage = () => {
         </button>
       </section>
 
+      {user && <GuideSection initial={showGuideOf(user.user_metadata)} />}
+
       {user && ((user.app_metadata?.providers as string[] | undefined) ?? []).includes('email') && (
         <PasswordSection email={user.email ?? ''} />
       )}
@@ -70,6 +72,48 @@ export const SettingsPage = () => {
         }}
       />
     </main>
+  )
+}
+
+/**
+ * 白紙のガイドのオン・オフ（2026-12-08）。慣れた人は消せるようにする。
+ * 押したらすぐ画面に反映し、保存に失敗したら元に戻す
+ */
+const GuideSection = ({ initial }: { initial: boolean }) => {
+  const [on, setOn] = useState(initial)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const toggle = async (next: boolean) => {
+    setOn(next)
+    setBusy(true)
+    setError(null)
+    try {
+      await saveShowGuide(next)
+    } catch {
+      setOn(!next)
+      setError('保存できませんでした。時間をおいて試してください')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <section className={styles.section} aria-labelledby="guide-title">
+      <h2 id="guide-title" className={styles.heading}>
+        ガイド
+      </h2>
+      <label className={styles.switchRow}>
+        <input type="checkbox" checked={on} disabled={busy} onChange={(e) => void toggle(e.target.checked)} />
+        空のノードに問いかけを出す
+      </label>
+      <p className="sub">「何があった？」「なぜそうなった？」のような問いかけを、書く前の空のノードに薄く出します。慣れたらオフにできます。</p>
+      {error && (
+        <p className={styles.error} role="alert">
+          {error}
+        </p>
+      )}
+    </section>
   )
 }
 

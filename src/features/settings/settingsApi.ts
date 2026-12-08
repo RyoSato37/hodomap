@@ -15,3 +15,9 @@ export const deleteAccount = async (): Promise<void> => {
 export const signOut = async (scope: 'global' | 'local' = 'global'): Promise<void> => {
   await db().auth.signOut({ scope })
 }
+
+/** 白紙のガイドを出すかを保存する（ログイン情報のメモ欄 user_metadata の show_guide） */
+export const saveShowGuide = async (on: boolean): Promise<void> => {
+  const { error } = await db().auth.updateUser({ data: { show_guide: on } })
+  if (error) throw error
+}

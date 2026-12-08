@@ -30,3 +30,20 @@ describe('toFlow', () => {
     expect(edges).toHaveLength(0)
   })
 })
+
+describe('toFlow のガイド', () => {
+  const nodes = [root('root', { content: '' }), node('a', 'root', { content: '' })]
+  const hint = (guide: boolean, id: string) => toFlow('why_tree', nodes, { guide }).nodes.find((n) => n.id === id)!.data.hint
+
+  it('オンなら型ごとの問いかけ', () => {
+    expect(hint(true, 'root')).toBe('気になっていること')
+    expect(hint(true, 'a')).toBe('なぜそうなった？')
+  })
+  it('オフなら真ん中だけ「テーマを入力」、ほかは空', () => {
+    expect(hint(false, 'root')).toBe('テーマを入力')
+    expect(hint(false, 'a')).toBe('')
+  })
+  it('何も渡さなければオン', () => {
+    expect(toFlow('why_tree', nodes).nodes.find((n) => n.id === 'a')!.data.hint).toBe('なぜそうなった？')
+  })
+})
