@@ -4,10 +4,14 @@ import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { failureCode, resendConfirmation, signInWithGoogle, signInWithPassword, signUp } from './authApi'
 import { authErrorMessage, checkNewPassword, looksLikeEmail } from './authModel'
+import { Captcha } from './Captcha'
+import { captchaProblem, captchaSiteKey } from './captchaModel'
 import { NEW_PASSWORD_HINT, PasswordInput } from './PasswordInput'
 import styles from './Auth.module.css'
 
 type Mode = 'login' | 'signup'
+
+const CAPTCHA_KEY = captchaSiteKey()
 
 export const LoginPage = ({ mode }: { mode: Mode }) => {
   const isSignup = mode === 'signup'
@@ -19,6 +23,15 @@ export const LoginPage = ({ mode }: { mode: Mode }) => {
   /** 確認メールを送ったあと（登録した／未確認でログインしようとした） */
   const [needsConfirm, setNeedsConfirm] = useState<'sent' | 'not-confirmed' | null>(null)
   const [resent, setResent] = useState(false)
+  // ロボットよけ（鍵があるときだけ）。合言葉は1回しか使えないので、送るたびに取り直す
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null)
+  const [captchaRound, setCaptchaRound] = useState(0)
+  const takeToken = (): string | undefined => {
+    const t = captchaToken ?? undefined
+    setCaptchaToken(null)
+    setCaptchaRound((n) => n + 1)
+    return t
+  }
 
   const google = async () => {
     setError(null)
@@ -47,15 +60,20 @@ export const LoginPage = ({ mode }: { mode: Mode }) => {
       setError('パスワードを入れてください')
       return
     }
+    const waiting = captchaProblem(CAPTCHA_KEY !== null, captchaToken)
+    if (waiting) {
+      setError(waiting)
+      return
+    }
 
     setBusy(true)
     try {
       if (isSignup) {
-        await signUp(email, password)
+        await signUp(email, password, takeToken())
         setNeedsConfirm('sent')
       } else {
         // 成功するとログイン状態になり、門番（GuestOnly）が /maps へ移す
-        await signInWithPassword(email, password)
+        await signInWithPassword(email, password, takeToken())
       }
     } catch (err) {
       const code = failureCode(err)
@@ -68,8 +86,13 @@ export const LoginPage = ({ mode }: { mode: Mode }) => {
 
   const resend = async () => {
     setError(null)
+    const waiting = captchaProblem(CAPTCHA_KEY !== null, captchaToken)
+    if (waiting) {
+      setError(waiting)
+      return
+    }
     try {
-      await resendConfirmation(email)
+      await resendConfirmation(email, takeToken())
       setResent(true)
     } catch (err) {
       setError(authErrorMessage(failureCode(err), 'メールを送れませんでした。時間をおいて試してください'))
@@ -94,6 +117,7 @@ export const LoginPage = ({ mode }: { mode: Mode }) => {
               {error}
             </p>
           )}
+          {CAPTCHA_KEY && !resent && <Captcha siteKey={CAPTCHA_KEY} onToken={setCaptchaToken} resetKey={captchaRound} />}
           <div className={styles.links}>
             {resent ? (
               <span>もう一度送りました。</span>
@@ -148,6 +172,7 @@ export const LoginPage = ({ mode }: { mode: Mode }) => {
           {isSignup && (
             <PasswordInput label="パスワード（確認用）" value={confirm} onChange={setConfirm} autoComplete="new-password" disabled={busy} />
           )}
+          {CAPTCHA_KEY && <Captcha siteKey={CAPTCHA_KEY} onToken={setCaptchaToken} resetKey={captchaRound} />}
           {error && (
             <p className={styles.error} role="alert">
               {error}

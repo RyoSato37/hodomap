@@ -82,6 +82,8 @@ export const authErrorMessage = (code: string | undefined, fallback: string): st
       return '試した回数が多すぎます。しばらく時間をおいて試してください'
     case 'email_address_invalid':
       return 'このメールアドレスは使えません。ほかのアドレスを試してください'
+    case 'captcha_failed':
+      return 'ロボットよけの確認がうまくいきませんでした。ページを開き直して試してください'
     case 'signup_disabled':
       return '今は新しい登録を受け付けていません'
     default:

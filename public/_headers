@@ -9,6 +9,7 @@
 #   Content-Security-Policy：読み込んでよい場所を決める（外のスクリプトを動かさせない）
 #     style-src の 'unsafe-inline' は、React Flow がノードの位置を style で書くため必要
 #     connect-src は Supabase（DBとログイン）だけ。Supabaseのプロジェクトを変えたらここも変える
+#     script-src・frame-src の challenges.cloudflare.com は、ロボットよけ（Turnstile）の確認のため
 # /assets/*：名前に中身の印（ハッシュ）が入っているので、ずっと保存してよい
 # sw.js などPWAのファイル：新しい版に入れ替わるように、毎回確かめさせる
 
@@ -17,7 +18,7 @@
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=()
-  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://elizhyczfsdhjcurlovj.supabase.co wss://elizhyczfsdhjcurlovj.supabase.co; manifest-src 'self'; worker-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://elizhyczfsdhjcurlovj.supabase.co wss://elizhyczfsdhjcurlovj.supabase.co; frame-src https://challenges.cloudflare.com; manifest-src 'self'; worker-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'
 
 /assets/*
   Cache-Control: public, max-age=31536000, immutable

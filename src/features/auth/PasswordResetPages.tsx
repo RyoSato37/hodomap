@@ -4,9 +4,13 @@ import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { failureCode, sendPasswordReset, updatePassword } from './authApi'
 import { authErrorMessage, checkNewPassword, looksLikeEmail } from './authModel'
+import { Captcha } from './Captcha'
+import { captchaProblem, captchaSiteKey } from './captchaModel'
 import { NEW_PASSWORD_HINT, PasswordInput } from './PasswordInput'
 import { useSession } from './useSession'
 import styles from './Auth.module.css'
+
+const CAPTCHA_KEY = captchaSiteKey()
 
 /** S-02a 再設定のメールを頼む。登録されていないアドレスでも同じ表示にする（他人が登録の有無を調べられないように） */
 export const ForgotPasswordPage = () => {
@@ -14,6 +18,9 @@ export const ForgotPasswordPage = () => {
   const [busy, setBusy] = useState(false)
   const [sent, setSent] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // ロボットよけ（鍵があるときだけ）。再設定のメールの連打を防ぐ
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null)
+  const [captchaRound, setCaptchaRound] = useState(0)
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
@@ -23,9 +30,17 @@ export const ForgotPasswordPage = () => {
       setError('メールアドレスの形になっていません')
       return
     }
+    const waiting = captchaProblem(CAPTCHA_KEY !== null, captchaToken)
+    if (waiting) {
+      setError(waiting)
+      return
+    }
+    const token = captchaToken ?? undefined
+    setCaptchaToken(null)
+    setCaptchaRound((n) => n + 1)
     setBusy(true)
     try {
-      await sendPasswordReset(email)
+      await sendPasswordReset(email, token)
       setSent(true)
     } catch (err) {
       setError(authErrorMessage(failureCode(err), 'メールを送れませんでした。時間をおいて試してください'))
@@ -62,6 +77,7 @@ export const ForgotPasswordPage = () => {
                 placeholder="you@example.com"
               />
             </div>
+            {CAPTCHA_KEY && <Captcha siteKey={CAPTCHA_KEY} onToken={setCaptchaToken} resetKey={captchaRound} />}
             {error && (
               <p className={styles.error} role="alert">
                 {error}

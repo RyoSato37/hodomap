@@ -23,8 +23,10 @@ export const signInWithGoogle = async (): Promise<void> => {
   fail(error)
 }
 
-export const signInWithPassword = async (email: string, password: string): Promise<void> => {
-  const { error } = await db().auth.signInWithPassword({ email: email.trim(), password })
+// captchaToken＝ロボットよけ（Turnstile）の合言葉。ロボットよけを使っていないときは undefined のままでよい
+
+export const signInWithPassword = async (email: string, password: string, captchaToken?: string): Promise<void> => {
+  const { error } = await db().auth.signInWithPassword({ email: email.trim(), password, options: { captchaToken } })
   fail(error)
 }
 
@@ -32,24 +34,24 @@ export const signInWithPassword = async (email: string, password: string): Promi
  * 新しく登録する。確認メールのリンクを押すまでログインはできない（Supabaseの「メール確認」をオンにしている）。
  * すでに登録済みのアドレスでも、Supabaseはエラーにせず同じ返事をする（他人が「このアドレスは登録済みか」を調べられないように）
  */
-export const signUp = async (email: string, password: string): Promise<void> => {
+export const signUp = async (email: string, password: string, captchaToken?: string): Promise<void> => {
   const { error } = await db().auth.signUp({
     email: email.trim(),
     password,
-    options: { emailRedirectTo: urlFor('/maps') },
+    options: { emailRedirectTo: urlFor('/maps'), captchaToken },
   })
   fail(error)
 }
 
 /** 登録の確認メールをもう一度送る */
-export const resendConfirmation = async (email: string): Promise<void> => {
-  const { error } = await db().auth.resend({ type: 'signup', email: email.trim(), options: { emailRedirectTo: urlFor('/maps') } })
+export const resendConfirmation = async (email: string, captchaToken?: string): Promise<void> => {
+  const { error } = await db().auth.resend({ type: 'signup', email: email.trim(), options: { emailRedirectTo: urlFor('/maps'), captchaToken } })
   fail(error)
 }
 
 /** パスワード再設定のメールを送る。リンクを押すと /reset-password に、ログインした状態で戻ってくる */
-export const sendPasswordReset = async (email: string): Promise<void> => {
-  const { error } = await db().auth.resetPasswordForEmail(email.trim(), { redirectTo: urlFor('/reset-password') })
+export const sendPasswordReset = async (email: string, captchaToken?: string): Promise<void> => {
+  const { error } = await db().auth.resetPasswordForEmail(email.trim(), { redirectTo: urlFor('/reset-password'), captchaToken })
   fail(error)
 }
 
