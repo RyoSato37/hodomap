@@ -321,6 +321,21 @@
   }
 }
 
+.menuCheck {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 40px; /* 指で押しやすい高さ */
+  padding: 0 var(--space-2);
+  cursor: pointer;
+}
+
+.menuCheck input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+}
+
 .menuDivider {
   margin: var(--space-1) 0;
   border: none;

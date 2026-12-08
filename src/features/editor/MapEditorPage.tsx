@@ -122,7 +122,9 @@ export const MapEditorPage = () => {
   // 配置の計算はノードが変わったときだけ（ドラッグ中に毎回計算し直さない）
   // 白紙のガイド（空のノードの問いかけ）を出すか。設定画面で切り替えると、すぐここにも反映される
   const { session } = useSession()
-  const guide = showGuideOf(session?.user.user_metadata)
+  // ⋯メニューで切り替えたときは、保存の返事を待たずにすぐ見た目を変える（失敗したら設定の値に戻る）
+  const [guideOverride, setGuideOverride] = useState<boolean | null>(null)
+  const guide = guideOverride ?? showGuideOf(session?.user.user_metadata)
   const base = useMemo(() => (type ? toFlow(type, nodes, { guide }) : { nodes: [], edges: [] }), [type, nodes, guide])
   const positions = useMemo(() => new Map(base.nodes.map((n) => [n.id, n.position])), [base])
 
@@ -156,7 +158,7 @@ export const MapEditorPage = () => {
         <span className={saveStatus.kind === 'error' ? styles.saveError : styles.saveStatus} role="status">
           {statusLabel(saveStatus)}
         </span>
-        {status === 'ready' && mapId && <EditorMenu mapId={mapId} tags={tags} />}
+        {status === 'ready' && mapId && <EditorMenu mapId={mapId} tags={tags} guide={guide} onGuideChange={setGuideOverride} />}
       </header>
       {/* タグの付け外し（PC。スマホは⋯メニューの中） */}
       {status === 'ready' && <TagBar tags={tags} className={styles.tagRow} />}
