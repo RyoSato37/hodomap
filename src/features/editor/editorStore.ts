@@ -7,7 +7,20 @@ import type { EditorNode, MapType } from './model'
 import { supabaseTransport } from './nodeTransport'
 import { applySnapshot, entryFrom, History, mergeEntries, type HistoryEntry, type Snapshot } from './history'
 import type { Point } from './layout'
-import { addChild, addSiblingBelow, moveBranch, removeBranch, reorderSibling, resetLayout, setContent, type OpResult } from './operations'
+import {
+  addChild,
+  addFloating,
+  addSiblingBelow,
+  detachBranch,
+  moveBranch,
+  reconnectBranch,
+  removeBranch,
+  reorderSibling,
+  resetLayout,
+  setContent,
+  type OpResult,
+} from './operations'
+import { canConnect } from './tree'
 import { SaveQueue, toRow, type SaveStatus } from './saveQueue'
 
 export type EditorStatus = 'idle' | 'loading' | 'ready' | 'notFound' | 'inTrash' | 'error'
@@ -22,6 +35,10 @@ type EditorState = {
   saveStatus: SaveStatus
   canUndo: boolean
   canRedo: boolean
+  /** つなぎ直す途中のノード（次に選んだノードが新しい親になる） */
+  connectingId: string | null
+  /** 画面の上に短く出す知らせ（つなげなかった理由など） */
+  notice: string | null
 
   open: (mapId: string) => Promise<void>
   /** 画面を離れるとき。保存待ちがあれば送ってから空にする */
@@ -42,6 +59,16 @@ type EditorState = {
   reorder: (id: string, index: number) => void
   /** 手で動かした位置を消して、自動配置に戻す */
   resetLayout: () => void
+  /** 線を切る。at＝今画面に出ている位置（浮いたノードはそこに残る） */
+  detach: (id: string, at: Point) => void
+  /** つなぎ直すを始める。次に選んだノードが新しい親になる */
+  startConnect: (id: string) => void
+  cancelConnect: () => void
+  /** つなぎ直す相手を選んだ。つなげないときは知らせを出して、選び直せるようにする */
+  connectTo: (parentId: string) => void
+  /** どこにもつながらない浮いたノードを at に足して、すぐ文字を入れられるようにする */
+  addFloating: (at: Point) => void
+  clearNotice: () => void
   undo: () => void
   redo: () => void
 }
@@ -102,6 +129,8 @@ export const useEditorStore = create<EditorState>((set, get) => {
     saveStatus: { kind: 'idle' },
     canUndo: false,
     canRedo: false,
+    connectingId: null,
+    notice: null,
 
     open: async (mapId) => {
       queue?.dispose()
@@ -111,7 +140,7 @@ export const useEditorStore = create<EditorState>((set, get) => {
         },
       })
       resetSession()
-      set({ status: 'loading', mapId, type: null, nodes: [], selectedId: null, editingId: null, saveStatus: { kind: 'idle' }, canUndo: false, canRedo: false })
+      set({ status: 'loading', mapId, type: null, nodes: [], selectedId: null, editingId: null, saveStatus: { kind: 'idle' }, canUndo: false, canRedo: false, connectingId: null, notice: null })
       try {
         const result = await loadMap(mapId)
         if (get().mapId !== mapId) return // 読み込み中に別のマップへ移った
@@ -128,7 +157,7 @@ export const useEditorStore = create<EditorState>((set, get) => {
       // 画面を離れても、保存待ちは最後まで送り切る
       if (q) void q.flush().finally(() => q.dispose())
       resetSession()
-      set({ status: 'idle', mapId: null, type: null, nodes: [], selectedId: null, editingId: null, saveStatus: { kind: 'idle' }, canUndo: false, canRedo: false })
+      set({ status: 'idle', mapId: null, type: null, nodes: [], selectedId: null, editingId: null, saveStatus: { kind: 'idle' }, canUndo: false, canRedo: false, connectingId: null, notice: null })
     },
 
     flush: () => queue?.flush() ?? Promise.resolve(),
@@ -200,6 +229,43 @@ export const useEditorStore = create<EditorState>((set, get) => {
     resetLayout: () => {
       const r = resetLayout(get().nodes)
       if (r) apply(r)
+    },
+
+    detach: (id, at) => {
+      const r = detachBranch(get().nodes, id, at)
+      if (r) apply(r, { selectedId: id, notice: null })
+    },
+
+    startConnect: (id) => {
+      const target = get().nodes.find((n) => n.id === id)
+      if (!target || target.isRoot) return
+      set({ connectingId: id, selectedId: id, editingId: null, notice: null })
+    },
+
+    cancelConnect: () => {
+      if (get().connectingId) set({ connectingId: null, notice: null })
+    },
+
+    connectTo: (parentId) => {
+      const { nodes, connectingId } = get()
+      if (!connectingId) return
+      if (parentId === connectingId) return set({ connectingId: null, notice: null }) // 自分をもう一度選んだら、やめる
+      const check = canConnect(nodes, connectingId, parentId)
+      if (!check.ok) return set({ notice: check.reason })
+      const r = reconnectBranch(nodes, connectingId, parentId)
+      if (!r) return set({ notice: 'すでにこのノードにつながっています' })
+      apply(r, { connectingId: null, selectedId: connectingId, notice: null })
+    },
+
+    addFloating: (at) => {
+      if (get().editingId) return
+      const id = newId()
+      const r = addFloating(get().nodes, id, at)
+      if (r) applyFresh(r, id)
+    },
+
+    clearNotice: () => {
+      if (get().notice) set({ notice: null })
     },
 
     undo: () => {

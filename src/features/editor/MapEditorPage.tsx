@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { Controls, ReactFlow, ViewportPortal, type NodeChangeset, type NodeTypes } from '@xyflow/react'
+import { Controls, ReactFlow, ViewportPortal, type NodeChangeset, type NodeTypes, type ReactFlowInstance } from '@xyflow/react'
 import type { MindFlowNode } from './flowAdapter'
 import '@xyflow/react/dist/style.css'
 import { useSession } from '../auth/useSession'
@@ -29,6 +29,13 @@ const isTouch = (e: { nativeEvent: Event }) => {
   return window.matchMedia('(pointer: coarse)').matches
 }
 
+/** 空白（ノードや線ではないところ）を押したか */
+const isPane = (target: EventTarget | null) =>
+  target instanceof Element && target.classList.contains('react-flow__pane')
+
+/** スマホで空白を長押ししたと見なす時間 */
+const LONG_PRESS_MS = 500
+
 /** 入力欄・ボタンなどにフォーカスがあるときは、画面全体のキー操作を動かさない */
 const isTyping = (target: EventTarget | null) =>
   target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))
@@ -48,7 +55,21 @@ export const MapEditorPage = () => {
   const selectedId = useEditorStore((s) => s.selectedId)
   const saveStatus = useEditorStore((s) => s.saveStatus)
   const editingId = useEditorStore((s) => s.editingId)
-  const { open, close, flush, select, startEdit, move, reorder } = useEditorStore.getState()
+  const connectingId = useEditorStore((s) => s.connectingId)
+  const notice = useEditorStore((s) => s.notice)
+  const { open, close, flush, select, startEdit, move, reorder, connectTo, cancelConnect, addFloating, clearNotice } =
+    useEditorStore.getState()
+  // 画面の座標をマップの座標に直すために使う（浮いたノードを置く位置）
+  const [rf, setRf] = useState<ReactFlowInstance<MindFlowNode> | null>(null)
+  // スマホの長押し（空白を長押しで浮いたノード）
+  const pressRef = useRef<{ timer: number; x: number; y: number } | null>(null)
+
+  // 知らせは数秒で消す
+  useEffect(() => {
+    if (!notice) return
+    const t = window.setTimeout(clearNotice, 3500)
+    return () => window.clearTimeout(t)
+  }, [notice, clearNotice])
   const [drag, setDrag] = useState<DragState | null>(null)
   const tags = useMapTags(mapId)
 
@@ -90,7 +111,7 @@ export const MapEditorPage = () => {
       }
       if (e.altKey) return
       const id = s.selectedId
-      if (e.key === 'Escape') return s.select(null)
+      if (e.key === 'Escape') return s.connectingId ? s.cancelConnect() : s.select(null)
       if (!id) return
       if (e.key === 'Tab') {
         e.preventDefault()
@@ -191,6 +212,19 @@ export const MapEditorPage = () => {
       {status === 'ready' && (
         <>
           <div className={styles.canvas}>
+            {connectingId && (
+              <div className={styles.connectBanner} role="status">
+                <span>つなぐ先（新しい親）のノードを選んでください</span>
+                <button type="button" className="secondary" onClick={cancelConnect}>
+                  やめる
+                </button>
+              </div>
+            )}
+            {notice && (
+              <p className={styles.notice} role="alert">
+                {notice}
+              </p>
+            )}
             <ReactFlow
               nodes={flow.nodes}
               edges={flow.edges}
@@ -237,12 +271,50 @@ export const MapEditorPage = () => {
               nodesConnectable={false}
               deleteKeyCode={null} // 削除はこの画面のキー操作で行う（React Flow自身には消させない）
               onNodeClick={(e, node) => {
+                // つなぎ直す途中なら、選んだノードが新しい親になる
+                if (useEditorStore.getState().connectingId) return connectTo(node.id)
                 // スマホ：選んでいるノードをもう一度タップしたら編集。PCはダブルクリックで編集
                 if (isTouch(e) && node.id === useEditorStore.getState().selectedId) startEdit(node.id)
                 else select(node.id)
               }}
-              onNodeDoubleClick={(_, node) => startEdit(node.id)}
-              onPaneClick={() => select(null)}
+              onNodeDoubleClick={(_, node) => {
+                if (!useEditorStore.getState().connectingId) startEdit(node.id)
+              }}
+              onPaneClick={() => (useEditorStore.getState().connectingId ? cancelConnect() : select(null))}
+              onInit={setRf}
+              // PC：空白をダブルクリックで、どこにもつながらない浮いたノードを作る
+              onDoubleClick={(e) => {
+                if (!rf || !isPane(e.target) || useEditorStore.getState().connectingId) return
+                addFloating(rf.screenToFlowPosition({ x: e.clientX, y: e.clientY }))
+              }}
+              // スマホ：空白を長押し（動かさずに0.5秒）で、浮いたノードを作る
+              onPointerDown={(e) => {
+                if (e.pointerType !== 'touch' || !isPane(e.target)) return
+                const { clientX: x, clientY: y } = e
+                pressRef.current = {
+                  x,
+                  y,
+                  timer: window.setTimeout(() => {
+                    pressRef.current = null
+                    if (rf && !useEditorStore.getState().connectingId) addFloating(rf.screenToFlowPosition({ x, y }))
+                  }, LONG_PRESS_MS),
+                }
+              }}
+              onPointerMove={(e) => {
+                const p = pressRef.current
+                if (p && Math.hypot(e.clientX - p.x, e.clientY - p.y) > 8) {
+                  window.clearTimeout(p.timer)
+                  pressRef.current = null
+                }
+              }}
+              onPointerUp={() => {
+                if (pressRef.current) window.clearTimeout(pressRef.current.timer)
+                pressRef.current = null
+              }}
+              onPointerCancel={() => {
+                if (pressRef.current) window.clearTimeout(pressRef.current.timer)
+                pressRef.current = null
+              }}
             >
               <Controls showInteractive={false} position="bottom-right" />
               {drag?.slot && (
@@ -259,7 +331,7 @@ export const MapEditorPage = () => {
               )}
             </ReactFlow>
           </div>
-          <EditorToolbar />
+          <EditorToolbar positionOf={(id) => positions.get(id)} />
         </>
       )}
     </div>

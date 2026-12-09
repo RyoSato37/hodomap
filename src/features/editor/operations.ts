@@ -2,7 +2,7 @@
 // どの関数も元の配列は変えずに新しい配列を返し、保存が必要なノード（changed）と消えたid（removedIds）も返す
 import type { EditorNode } from './model'
 import type { Point } from './layout'
-import { childrenMap, subtreeIds } from './tree'
+import { canConnect, childrenMap, subtreeIds } from './tree'
 
 export type OpResult = {
   nodes: EditorNode[]
@@ -160,4 +160,57 @@ export const reorderSibling = (nodes: readonly EditorNode[], id: string, toIndex
     return updated
   })
   return { nodes: next, changed, removedIds: [] }
+}
+
+/**
+ * 線を切る（要件定義書：線を切ったノードは浮いたノードとして残る）。
+ * 親とのつながりを外し、今画面に出ている位置（at）をx・yに入れる。下の枝は一緒についてくる。
+ * 真ん中・もともと浮いているノードは切れない（null）
+ */
+export const detachBranch = (nodes: readonly EditorNode[], id: string, at: Point): OpResult | null => {
+  const target = nodes.find((n) => n.id === id)
+  if (!target || target.isRoot || target.parentId === null) return null
+  const updated = { ...target, parentId: null, sortOrder: 0, x: Math.round(at.x), y: Math.round(at.y) }
+  return { nodes: nodes.map((n) => (n.id === id ? updated : n)), changed: [updated], removedIds: [] }
+}
+
+/**
+ * つなぎ直す：idのノードを、newParentIdの子の一番最後に入れる。
+ * つなげてよいかは canConnect で先に確かめる（自分自身・自分の子孫・真ん中は不可）。
+ * 動かした枝は、新しい場所の自動配置に吸い付かせる（手で動かした位置を消す）。
+ * すでにその親の子なら何もしない（null）
+ */
+export const reconnectBranch = (nodes: readonly EditorNode[], id: string, newParentId: string): OpResult | null => {
+  if (!canConnect(nodes, id, newParentId).ok) return null
+  const target = nodes.find((n) => n.id === id)
+  if (!target || target.parentId === newParentId) return null
+  const siblings = childrenMap(nodes).get(newParentId) ?? []
+  const last = siblings.at(-1)
+  const branch = new Set(subtreeIds(nodes, id))
+  const changed: EditorNode[] = []
+  const next = nodes.map((n) => {
+    let updated = n
+    if (n.id === id) updated = { ...n, parentId: newParentId, sortOrder: last ? last.sortOrder + 1 : 0 }
+    if (branch.has(n.id) && (n.x !== null || n.y !== null)) updated = { ...updated, x: null, y: null }
+    if (updated !== n) changed.push(updated)
+    return updated
+  })
+  return { nodes: next, changed, removedIds: [] }
+}
+
+/** どこにもつながらない、浮いたノードを at の位置に足す（PCは空白をダブルクリック、スマホは長押し） */
+export const addFloating = (nodes: readonly EditorNode[], newId: string, at: Point): OpResult | null => {
+  const mapId = nodes[0]?.mapId
+  if (!mapId) return null
+  const added: EditorNode = {
+    id: newId,
+    mapId,
+    parentId: null,
+    isRoot: false,
+    content: '',
+    x: Math.round(at.x),
+    y: Math.round(at.y),
+    sortOrder: 0,
+  }
+  return { nodes: [...nodes, added], changed: [added], removedIds: [] }
 }
