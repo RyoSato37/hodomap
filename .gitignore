@@ -40,3 +40,6 @@ backups/
 # バックアップの鍵（開ける鍵）。絶対にコミットしない
 *key.txt
 *.age
+
+# Claudeのデスクトップアプリが置く確認用の画像など（コミットしない）
+Claude outputs/
