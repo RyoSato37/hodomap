@@ -63,6 +63,12 @@ export const MapEditorPage = () => {
   const [rf, setRf] = useState<ReactFlowInstance<MindFlowNode> | null>(null)
   // スマホの長押し（空白を長押しで浮いたノード）
   const pressRef = useRef<{ timer: number; x: number; y: number } | null>(null)
+  // 画面に触れている指の数。2本以上なら拡大・縮小なので、長押しとは見なさない（2026-12-11）
+  const touchesRef = useRef(0)
+  const cancelPress = () => {
+    if (pressRef.current) window.clearTimeout(pressRef.current.timer)
+    pressRef.current = null
+  }
 
   // 知らせは数秒で消す
   useEffect(() => {
@@ -288,8 +294,13 @@ export const MapEditorPage = () => {
                 addFloating(rf.screenToFlowPosition({ x: e.clientX, y: e.clientY }))
               }}
               // スマホ：空白を長押し（動かさずに0.5秒）で、浮いたノードを作る
+              // 2本目の指が触れたら（拡大・縮小）、画面が動き出したら、長押しは取り消す
               onPointerDown={(e) => {
-                if (e.pointerType !== 'touch' || !isPane(e.target)) return
+                if (e.pointerType !== 'touch') return
+                // 1本目の指（isPrimary）で数え直す。指を離したことを取りこぼしても、次の操作で元に戻る
+                touchesRef.current = e.isPrimary ? 1 : touchesRef.current + 1
+                cancelPress()
+                if (touchesRef.current > 1 || !isPane(e.target)) return
                 const { clientX: x, clientY: y } = e
                 pressRef.current = {
                   x,
@@ -302,19 +313,17 @@ export const MapEditorPage = () => {
               }}
               onPointerMove={(e) => {
                 const p = pressRef.current
-                if (p && Math.hypot(e.clientX - p.x, e.clientY - p.y) > 8) {
-                  window.clearTimeout(p.timer)
-                  pressRef.current = null
-                }
+                if (p && Math.hypot(e.clientX - p.x, e.clientY - p.y) > 8) cancelPress()
               }}
-              onPointerUp={() => {
-                if (pressRef.current) window.clearTimeout(pressRef.current.timer)
-                pressRef.current = null
+              onPointerUp={(e) => {
+                if (e.pointerType === 'touch') touchesRef.current = Math.max(0, touchesRef.current - 1)
+                cancelPress()
               }}
-              onPointerCancel={() => {
-                if (pressRef.current) window.clearTimeout(pressRef.current.timer)
-                pressRef.current = null
+              onPointerCancel={(e) => {
+                if (e.pointerType === 'touch') touchesRef.current = Math.max(0, touchesRef.current - 1)
+                cancelPress()
               }}
+              onMoveStart={cancelPress}
             >
               <Controls showInteractive={false} position="bottom-right" />
               {drag?.slot && (
