@@ -390,3 +390,17 @@
   font-weight: 400;
   opacity: 1;
 }
+
+/* 指で操作する端末（スマホ・タブレット）では、画面の幅に関係なく押しやすい大きさにする（2026-12-11）
+   iPadは幅768px以上でPC用の並べ方になるため、ツールバーと右上の⋯がマウス向けの小ささのままだった */
+@media (pointer: coarse) {
+  .toolbarButtons button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .menuButton {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}

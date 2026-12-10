@@ -634,3 +634,40 @@
     bottom: calc(var(--space-3) + 56px + var(--space-3) + env(safe-area-inset-bottom));
   }
 }
+
+/* 指で操作する端末（スマホ・タブレット）では、画面の幅に関係なく押しやすい大きさにする（2026-12-11）
+   iPadは幅768px以上でPC用の並べ方になるが、ボタンはマウス向けの小ささのままだったため */
+@media (pointer: coarse) {
+  .iconButton,
+  .iconLink {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .controls select {
+    min-height: 44px;
+  }
+
+  .viewToggle button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .itemMore,
+  .sideMore {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .card .title {
+    padding-right: 44px;
+  }
+
+  .row {
+    padding-right: calc(var(--space-3) + 44px);
+  }
+
+  .popItem {
+    min-height: 44px;
+  }
+}
