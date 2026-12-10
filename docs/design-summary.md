@@ -32,7 +32,7 @@
 
 ## 4. 技術構成
 - 画面：TypeScript＋React（Vite）、React Flow、Zustand、d3-hierarchy（自動配置）、CSS Modules＋CSS変数
-- 公開先：Cloudflare Pages（無料）
+- 公開先：Cloudflare Workers（無料プラン。2026-12-10にPagesの予定から変更）
 - DB・ログイン：Supabase（PostgreSQL＋認証）。自前のサーバーは持たず、画面から直接読み書き
 - 権限：RLSで「自分のデータしか読み書きできない」を守る
 - 自前サーバーの代わり：マップ作成はDB関数で1回にまとめる／アカウント削除はEdge Function／30日後の削除はSupabase Cron／更新日時はトリガーで自動更新
@@ -47,7 +47,7 @@
 
 ## 6. お金の方針
 - なるべくお金をかけない。月々の支払いは売上で払えるようになってから
-- 最初は全部無料枠（Cloudflare Pages、Supabase無料枠、URLも無料の〜.pages.dev）
+- 最初は全部無料枠（Cloudflare Workers、Supabase無料枠、URLも無料の〜.workers.dev）
 - Supabase無料枠の弱点：1週間アクセスがないと休止、自動バックアップなし → 週1回GitHub Actionsで書き出して補う
 - 公開はまずPWA。ユーザーが増えたらGoogle Play（約4,000円・1回）→ App Store（年12,800円）
 - 有料化：月300円／年3,000円をベース（他社は月500〜900円台）。有料会員14人でSupabase Pro（月約4,000円）に届き、21〜28人で安心ライン
