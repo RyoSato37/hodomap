@@ -1,0 +1,13 @@
+// Cloudflare Workers で公開するための設定（2026-12-10）
+// 画面だけのアプリ（SPA）なので、ビルドした dist をそのまま配る。サーバーの処理は持たない
+// not_found_handling：/maps/〇〇 などで再読み込みしても index.html を返し、画面の切り替えはアプリに任せる
+// public/_headers（安全のためのヘッダー）は Workers でもそのまま効く
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "hodomap",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application"
+  }
+}
