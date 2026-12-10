@@ -8,7 +8,7 @@
 
 ## 0. 前もって
 
-- [ ] Macのターミナルで `git push` が終わっていて、GitHubの `RyoSato37/hodomap` が最新になっている
+- [ ] Macのターミナルで `git push` が終わっていて、GitHubの `blankpage1219/hodomap` が最新になっている
 - [ ] 手元で `npm run build` が通る（Cloudflareでも同じことをする）
 
 ## 1. Cloudflareのアカウントを作る（諒さん・約5分）
@@ -19,6 +19,7 @@
 ## 2. Pagesのプロジェクトを作る（約10分）
 
 1. 左のメニューで **Workers & Pages** → **Create** → **Pages** のタブ → **Connect to Git**
+   - 「Create app」から進むと **Workers** の設定画面（デプロイコマンドが `npx wrangler deploy`）になる。それは違うので、必ず **Pages** のタブから入る
 2. GitHubとつなぐ。GitHub側の画面では **Only select repositories** を選び、`hodomap` だけを許可する（ほかのリポジトリは見せない）
 3. `hodomap` を選んで **Begin setup**
 4. ビルドの設定を、次のとおりにする
