@@ -1,8 +1,8 @@
 # Cloudflare Workers で公開する手順（2026-12-10）
 
 ほどマップは Cloudflare **Workers**（Static Assets）で公開している。
-今の公開URL：https://hodomap.blankpage1219.workers.dev
-独自ドメイン（hodomap.com）は、買ってから最後の「あとでやること」で足す。
+今の公開URL：**https://hodomap.com**（2026-12-11 に Cloudflare で購入・Workers に接続。1年 $11.17、自動更新）
+前のURL https://hodomap.blankpage1219.workers.dev も、今は同じアプリを出している。
 
 > はじめは Cloudflare Pages の予定だったが、2026-12 時点の Cloudflare は新しいサイトに Workers を勧めていて、
 > 管理画面の「Create app」からは Workers の設定画面になる。画面だけのアプリなら Workers でも同じように公開できるので、Workers にした。
@@ -58,11 +58,13 @@
 5. **デプロイ**
 6. **ドメイン** タブで、プロダクションのURLはオン、**プレビューのURLはオフ**にする
 
-## 3. SupabaseにURLを登録する（済み）
+## 3. SupabaseにURLを登録する
 
 1. Supabase → **Authentication** → **URL Configuration**
-2. **Site URL**：`https://hodomap.blankpage1219.workers.dev`（ここには `*` を使えない）
-3. **Redirect URLs**：`https://hodomap.blankpage1219.workers.dev/**`（末尾の `/**` を忘れると、`/reset-password` に戻れない）
+   （スマホからは https://supabase.com/dashboard/project/elizhyczfsdhjcurlovj/auth/url-configuration を直接開くと早い）
+2. **Site URL**：`https://hodomap.com`（ここには `*` を使えない）
+3. **Redirect URLs**：`https://hodomap.com/**`（末尾の `/**` を忘れると、`/reset-password` に戻れない）
+   - 前のURL `https://hodomap.blankpage1219.workers.dev/**` は、ホーム画面に古いアプリを置いている人がいるうちは残す
 4. 開発用の `http://localhost:5173/**` は消さずに残す
 
 ## 4. 公開したら確かめること（2026-12-10 すべてOK）
@@ -87,6 +89,6 @@
 
 - **Googleログイン**：Google Cloud で OAuth のクライアントを作り、Supabase の Authentication → Providers → Google に入れる
 - **メールをResendに切り替える**：独自ドメインが必要。日本語の文面は `supabase/templates` にある
-- **独自ドメイン**：Cloudflareで買い、Workers の **ドメイン** タブ →「ドメインを追加」で付ける。付けたら 3. のSupabaseのURLも足す（Site URLは独自ドメインに変える）
+- **独自ドメイン**：済み（2026-12-11）。Workers の **ドメイン** タブ →「ドメインを追加」で hodomap.com を付けた
 - **ロボットよけ**：順番が大事。①CloudflareでTurnstileの鍵を作る → ②`VITE_TURNSTILE_SITE_KEY` をビルド変数に足して公開し直す → ③**最後に**SupabaseのAuthentication → Attack Protection でCaptchaをオンにして秘密の鍵を入れる。③を先にすると、鍵のない画面からログインできなくなる
 - **バックアップ**：`docs/backup/README.md` の手順
