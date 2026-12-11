@@ -6,10 +6,10 @@ import styles from './StaticPages.module.css'
 
 /** S-01 紹介ページ（2026-12-09 新しいロゴで作り直し、2026-12-12 文言を使う人の目線で見直し） */
 const TYPES = [
-  { want: '気持ちを整理したい', how: '「何があった？」「どう感じた？」「次にどうする？」の3つに分けて書きます。', name: '3分け' },
-  { want: '原因を知りたい', how: '「なぜ？」を重ねて、モヤモヤの根っこまでたどります。', name: 'Whyツリー' },
-  { want: 'やることを分けたい', how: '大きなことを、手をつけられる大きさまで分けていきます。', name: 'ロジックツリー' },
-  { want: '思いつくまま広げたい', how: '真ん中から、浮かんだことを自由に広げます。', name: '放射型' },
+  { name: '3分け', want: '気持ちを整理したいとき', how: '「何があった？」「どう感じた？」「次にどうする？」の3つに分けて書きます。' },
+  { name: 'Whyツリー', want: '原因を知りたいとき', how: '「なぜ？」を重ねて、モヤモヤの根っこまでたどります。' },
+  { name: 'ロジックツリー', want: 'やることを分けたいとき', how: '大きなことを、手をつけられる大きさまで分けていきます。' },
+  { name: '放射型', want: '思いつくまま広げたいとき', how: '真ん中から、浮かんだことを自由に広げます。' },
 ]
 
 export const LandingPage = () => (
@@ -60,13 +60,13 @@ export const LandingPage = () => (
     </section>
 
     <section className={styles.section}>
-      <h2>したいことで、形を選ぶ</h2>
+      <h2>マップの形は4つ</h2>
       <div className={styles.types}>
         {TYPES.map((t) => (
           <div key={t.name} className={styles.type}>
-            <h3>{t.want}</h3>
+            <h3>{t.name}</h3>
+            <p className={styles.typeWant}>おすすめ：{t.want}</p>
             <p>{t.how}</p>
-            <p className={styles.typeName}>{t.name}</p>
           </div>
         ))}
       </div>
@@ -85,12 +85,6 @@ export const LandingPage = () => (
         <h2>書いたことは、あなただけのもの</h2>
         <p>マップはほかの利用者から見えません。中身を広告に使ったり、勝手にAIへ送ったりもしません。</p>
       </div>
-    </section>
-
-    <section className={styles.story}>
-      <h2>このマークについて</h2>
-      <p>丸は人間、点はアイデア。外から入ってきたアイデアが、丸の中でまとまって考えになり、斜め上の発想で人の枠を超えていく。それは静かに、凛と進む。</p>
-      <p className="sub">丸は手で描いた形のまま。整えすぎないほうが、人間らしいから。</p>
     </section>
 
     <section className={styles.closing}>
