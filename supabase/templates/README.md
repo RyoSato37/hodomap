@@ -2,6 +2,7 @@
 
 Supabase標準のメールは英語なので、日本語の文面を用意しておく（2026-12-07作成）。
 **自分のドメイン＋Resend に切り替えたときに**、Supabaseの管理画面 → Authentication → Emails（Templates）に貼る。
+切り替えの手順は `docs/email-setup.md`。
 Supabase標準の送信のままだと文面を変えられないことがある。
 
 | 種類 | 件名 | ファイル |
