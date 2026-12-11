@@ -35,11 +35,6 @@ export const LandingPage = () => (
       </div>
     </section>
 
-    <figure className={styles.sample}>
-      <SampleMap className={styles.sampleMap} />
-      <figcaption>例：今週のモヤモヤを、3つに分けて整えたマップ</figcaption>
-    </figure>
-
     <section className={styles.section}>
       <h2>こんなときに</h2>
       <ul className={styles.scenes}>
@@ -50,17 +45,14 @@ export const LandingPage = () => (
       </ul>
     </section>
 
-    <section className={styles.section}>
-      <h2>使い方は、3つだけ</h2>
-      <ol className={styles.steps}>
-        <li>したいことに合わせて、形を選ぶ</li>
-        <li>思いつくまま書く（空いているところには、問いかけが出ます）</li>
-        <li>つなぎ直して、整える</li>
-      </ol>
-    </section>
+    <figure className={styles.sample}>
+      <SampleMap className={styles.sampleMap} />
+      <figcaption>例：今週のモヤモヤを、3つに分けて整えたマップ</figcaption>
+    </figure>
 
     <section className={styles.section}>
       <h2>したいことで、形を選ぶ</h2>
+      <p className={styles.sectionLead}>形を選ぶと、空いているところに問いかけが出ます。白紙でも、手が止まりません。</p>
       <div className={styles.types}>
         {TYPES.map((t) => (
           <div key={t.name} className={styles.type}>
@@ -74,12 +66,16 @@ export const LandingPage = () => (
 
     <section className={styles.features} aria-label="ほどマップの特長">
       <div className={styles.feature}>
-        <h2>どの端末でも、同じマップ</h2>
-        <p>スマホでもPCでも、続きからそのまま。通常の利用で、マップの枚数に制限はありません。</p>
+        <h2>どの端末でも、枚数を気にせず</h2>
+        <p>スマホで書いて、PCで続きを。通常の利用で、マップの枚数に制限はありません。</p>
       </div>
       <div className={styles.feature}>
         <h2>書いたことは、あなただけのもの</h2>
-        <p>マップはほかの利用者から見えません。中身を広告に使ったり、勝手にAIへ送ったりもしません。</p>
+        <p>ほかの人からは見えません。中身を広告に使ったり、勝手にAIへ送ったりもしません。</p>
+      </div>
+      <div className={styles.feature}>
+        <h2>静かな画面</h2>
+        <p>広告も、急かす通知もありません。考えることだけに集中できます。</p>
       </div>
     </section>
 
