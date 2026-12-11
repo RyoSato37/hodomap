@@ -31,7 +31,7 @@ export default defineConfig({
       manifest: {
         name: 'ほどマップ',
         short_name: 'ほどマップ',
-        description: '頭のモヤモヤを、どの端末からでも迷わず整理できるマインドマップ',
+        description: '頭の中のモヤモヤを、出して、ほどいて、整えるマインドマップ',
         lang: 'ja',
         start_url: '/maps',
         scope: '/',
