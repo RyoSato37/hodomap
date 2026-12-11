@@ -6,10 +6,10 @@ import styles from './StaticPages.module.css'
 
 /** S-01 紹介ページ（2026-12-09 新しいロゴで作り直し、2026-12-12 文言を使う人の目線で見直し） */
 const TYPES = [
-  { name: '3分け', want: '気持ちを整理したいとき', how: '「何があった？」「どう感じた？」「次にどうする？」の3つに分けて書きます。' },
-  { name: 'Whyツリー', want: '原因を知りたいとき', how: '「なぜ？」を重ねて、モヤモヤの根っこまでたどります。' },
-  { name: 'ロジックツリー', want: 'やることを分けたいとき', how: '大きなことを、手をつけられる大きさまで分けていきます。' },
-  { name: '放射型', want: '思いつくまま広げたいとき', how: '真ん中から、浮かんだことを自由に広げます。' },
+  { want: '気持ちを整理したい', name: '3分け', how: '何があった・どう感じた・次にどうする、の3つに分けて書く。' },
+  { want: '原因を知りたい', name: 'Whyツリー', how: '「なぜ？」を重ねて、根っこまでたどる。' },
+  { want: 'やることを分けたい', name: 'ロジックツリー', how: '手をつけられる大きさまで分けていく。' },
+  { want: '思いつくまま広げたい', name: '放射型', how: '真ん中から、自由に広げる。' },
 ]
 
 export const LandingPage = () => (
@@ -54,18 +54,18 @@ export const LandingPage = () => (
       <h2>使い方は、3つだけ</h2>
       <ol className={styles.steps}>
         <li>したいことに合わせて、形を選ぶ</li>
-        <li>思いつくまま書く。空いているところには、問いかけがそっと出ます</li>
+        <li>思いつくまま書く（空いているところには、問いかけが出ます）</li>
         <li>つなぎ直して、整える</li>
       </ol>
     </section>
 
     <section className={styles.section}>
-      <h2>マップの形は4つ</h2>
+      <h2>したいことで、形を選ぶ</h2>
       <div className={styles.types}>
         {TYPES.map((t) => (
           <div key={t.name} className={styles.type}>
-            <h3>{t.name}</h3>
-            <p className={styles.typeWant}>おすすめ：{t.want}</p>
+            <h3>{t.want}</h3>
+            <p className={styles.typeName}>{t.name}</p>
             <p>{t.how}</p>
           </div>
         ))}
@@ -73,10 +73,6 @@ export const LandingPage = () => (
     </section>
 
     <section className={styles.features} aria-label="ほどマップの特長">
-      <div className={styles.feature}>
-        <h2>白紙でも、書き始められる</h2>
-        <p>空いているところに「何があった？」「なぜそうなった？」のような問いかけが薄く出ます。慣れたら消せます。</p>
-      </div>
       <div className={styles.feature}>
         <h2>どの端末でも、同じマップ</h2>
         <p>スマホでもPCでも、続きからそのまま。通常の利用で、マップの枚数に制限はありません。</p>

@@ -170,11 +170,9 @@
   line-height: 1.7;
 }
 
-.type .typeWant {
+.type .typeName {
   margin-bottom: var(--space-1);
-  color: var(--color-text);
   font-size: var(--font-size-s);
-  font-weight: 700;
 }
 
 .closing {
