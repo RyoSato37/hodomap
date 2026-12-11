@@ -48,7 +48,11 @@ export default defineConfig({
       workbox: {
         // 画面の部品（JS・CSS・画像）だけを端末に置く。マップの中身（Supabaseとの通信）は置かない
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        // SNS用の画像は画面で使わないので、端末に置かない
+        globIgnores: ['**/og-image.png'],
         navigateFallback: '/index.html',
+        // 検索エンジン向けのファイルは、アプリの画面に置き換えずにそのまま見せる
+        navigateFallbackDenylist: [/^\/robots\.txt$/, /^\/sitemap\.xml$/],
       },
       devOptions: { enabled: false },
     }),

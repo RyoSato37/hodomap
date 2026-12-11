@@ -1,0 +1,9 @@
+# 検索エンジン向け。紹介ページと規約だけを載せてもらい、ログイン後の画面は載せない
+User-agent: *
+Allow: /
+Disallow: /maps
+Disallow: /trash
+Disallow: /settings
+Disallow: /reset-password
+
+Sitemap: https://hodomap.com/sitemap.xml
