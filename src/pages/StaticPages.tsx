@@ -2,15 +2,16 @@ import { Link } from 'react-router-dom'
 import { HodomapMark } from './HodomapMark'
 import { PRIVACY, TERMS } from './legalText'
 import { SampleMap } from './SampleMap'
+import { MAP_TYPE_GUIDE, MAP_TYPE_LABEL, MAP_TYPE_PICK_ORDER } from '../features/editor/model'
 import styles from './StaticPages.module.css'
 
 /** S-01 紹介ページ（2026-12-09 新しいロゴで作り直し、2026-12-12 文言を使う人の目線で見直し） */
-const TYPES = [
-  { want: '気持ちを整理したい', name: '3分け', how: '何があった・どう感じた・次にどうする、の3つに分けて書く。' },
-  { want: '原因を知りたい', name: 'Whyツリー', how: '「なぜ？」を重ねて、根っこまでたどる。' },
-  { want: 'やることを分けたい', name: 'ロジックツリー', how: '手をつけられる大きさまで分けていく。' },
-  { want: '思いつくまま広げたい', name: '放射型', how: '真ん中から、自由に広げる。' },
-]
+// 形の説明は型を選ぶ画面と同じものを使う（言葉を1か所にまとめる）
+const TYPES = MAP_TYPE_PICK_ORDER.map((type) => ({
+  want: MAP_TYPE_GUIDE[type].want,
+  name: MAP_TYPE_LABEL[type],
+  how: MAP_TYPE_GUIDE[type].how,
+}))
 
 export const LandingPage = () => (
   <main className={styles.landing}>

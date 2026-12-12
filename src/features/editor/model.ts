@@ -11,25 +11,32 @@ export const MAP_TYPE_LABEL: Record<MapType, string> = {
   three_split: '3分け',
 }
 
-/** 型を選ぶ画面に出す説明（要件定義書 F-04） */
-export const MAP_TYPE_GUIDE: Record<MapType, { when: string; example: string }> = {
+/** 型を選ぶ画面に出す説明（要件定義書 F-04）。2026-12-12：紹介ページと同じ「したいこと」の言葉にそろえた */
+export const MAP_TYPE_GUIDE: Record<MapType, { want: string; how: string; example: string }> = {
   radial: {
-    when: '頭の中のことを、順番を気にせず全部出したいとき',
+    want: '思いつくまま広げたい',
+    how: '真ん中から、自由に広げる。',
     example: '例：真ん中に「最近のモヤモヤ」→ 思いつくままに周りへ',
   },
   logic_tree: {
-    when: '大きなことを、小さく分けて考えたいとき',
+    want: 'やることを分けたい',
+    how: '手をつけられる大きさまで分けていく。',
     example: '例：「転職の準備」→ お金／スキル／時期',
   },
   why_tree: {
-    when: '「なぜそうなるのか」を掘り下げたいとき',
+    want: '原因を知りたい',
+    how: '「なぜ？」を重ねて、根っこまでたどる。',
     example: '例：「残業が多い」→ なぜ？ → 会議が長い → なぜ？',
   },
   three_split: {
-    when: '事実と気持ちを分けて、次の一歩を決めたいとき',
+    want: '気持ちを整理したい',
+    how: '事実・気持ち・やることの3つに分けて書く。',
     example: '例：テーマ → 事実／気持ち／やること',
   },
 }
+
+/** 型を選ぶ画面と紹介ページの並び順（気持ち→原因→分ける→広げる） */
+export const MAP_TYPE_PICK_ORDER: readonly MapType[] = ['three_split', 'why_tree', 'logic_tree', 'radial']
 
 /** 並べ方。ロジックツリー・Whyツリー・3分けは同じ並べ方（左から右） */
 export type LayoutKind = 'radial' | 'tree'

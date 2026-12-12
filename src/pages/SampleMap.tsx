@@ -6,7 +6,7 @@ const W = 116 // 1つの枠の幅
 const COLS = [64, 190, 316] // 3つの列の真ん中のx
 
 const ROOT: Box = { x: 190, y: 26, w: 150, text: '今週のモヤモヤ', kind: 'root' }
-const HEADS = ['何があった？', 'どう感じた？', '次にどうする？']
+const HEADS = ['事実', '気持ち', 'やること'] // 本物の3分けの見出しと同じ
 const LEAVES = [
   ['締め切りが3つ', '返事してない連絡'],
   ['焦って手が止まる', '全部が中途半端'],
@@ -22,7 +22,7 @@ const boxes: Box[] = [
 ]
 
 export const SampleMap = ({ className }: { className?: string }) => (
-  <svg viewBox="0 0 380 290" className={className} role="img" aria-label="マップの見本：「今週のモヤモヤ」を、何があった・どう感じた・次にどうするの3つに分けて書いたマップ">
+  <svg viewBox="0 0 380 290" className={className} role="img" aria-label="マップの見本：「今週のモヤモヤ」を、事実・気持ち・やることの3つに分けて書いたマップ">
     {/* 線：真ん中→見出し、見出し→その下 */}
     <g fill="none" stroke="var(--color-text-sub)" strokeWidth="1.5" strokeLinecap="round">
       {COLS.map((cx) => (

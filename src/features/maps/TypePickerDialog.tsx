@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { MAP_TYPE_GUIDE, MAP_TYPE_LABEL, MAP_TYPES, type MapType } from '../editor/model'
+import { MAP_TYPE_GUIDE, MAP_TYPE_LABEL, MAP_TYPE_PICK_ORDER, type MapType } from '../editor/model'
 import styles from './MapListPage.module.css'
 
 type Props = {
@@ -33,16 +33,17 @@ export const TypePickerDialog = ({ open, busy, error, onPick, onClose }: Props) 
       }}
     >
       <h2 id="type-picker-title" className={styles.dialogTitle}>
-        どの形で考えますか？
+        何をしたいですか？
       </h2>
-      <p className="sub">作ったあとで型は変えられません。</p>
+      <p className="sub">作ったあとで形は変えられません。</p>
 
       <ul className={styles.typeList}>
-        {MAP_TYPES.map((type) => (
+        {MAP_TYPE_PICK_ORDER.map((type) => (
           <li key={type}>
             <button type="button" className={styles.typeOption} disabled={busy} onClick={() => onPick(type)}>
-              <span className={styles.typeName}>{MAP_TYPE_LABEL[type]}</span>
-              <span className={styles.typeWhen}>{MAP_TYPE_GUIDE[type].when}</span>
+              <span className={styles.typeName}>{MAP_TYPE_GUIDE[type].want}</span>
+              <span className={styles.typeExample}>{MAP_TYPE_LABEL[type]}</span>
+              <span className={styles.typeWhen}>{MAP_TYPE_GUIDE[type].how}</span>
               <span className={styles.typeExample}>{MAP_TYPE_GUIDE[type].example}</span>
             </button>
           </li>
